@@ -1,8 +1,8 @@
 #! /usr/bin/env python
 from reference_utils import *
 # ---- YOUR PATH -----
-eos_path = "/eos/home-s/spalluot/MTD/TB_CERN_Sep25/Lab5015Analysis/"
-plotdir  = '/eos/home-s/spalluot/www/MTD/MTDTB_CERN_Sep25/ModuleCharacterization/'
+eos_path = "/eos/home-c/cgiraldi/MTD/TB_CERN_Sep25/Lab5015Analysis/"
+plotdir  = '/eos/home-c/cgiraldi/www/MTD/MTDTB_CERN_Sep25/ModuleCharacterization/'
 # ---------------
 # --- arguments ---
 parser = argparse.ArgumentParser(description='Module characterization summary plots with ref info')

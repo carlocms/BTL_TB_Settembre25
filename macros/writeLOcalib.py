@@ -5,7 +5,7 @@ ROOT.gStyle.SetOptFit(0)
 
 # -------------------------------------------------------
 # YOUR PATHS
-eos_path = "/eos/home-s/spalluot/MTD/TB_CERN_Sep25/Lab5015Analysis"
+eos_path = "/eos/home-c/cgiraldi/MTD/TB_CERN_Sep25/Lab5015Analysis"
 # ------------------------------------------------------- 
 
 # ------- parser -------

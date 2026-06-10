@@ -19,8 +19,12 @@
 #include "TFile.h"
 #include "TCanvas.h"
 #include "TF1.h"
-
+#include "TLegend.h"
 #include "interface/AnalysisUtils.h"
+#include "TLatex.h"
+#include "TGraphErrors.h"
+#include "TStyle.h"
+#include "TPaveText.h"
 
 struct EntryData {
   int index;
@@ -62,9 +66,21 @@ void SaveProfileToCanvas(TFile* outFile, TProfile* prof, const std::string& plot
 TF1* FitAndSaveHisto(TFile* outFile, TH1F* histo, const std::string& plotdirectory, double nSigmaLow = 1., double nSigmaUp = 1., int saveFlag=1, FitType fitType = kGaussian);
 TF1* FitAndSaveProfile(TFile* outFile, TProfile* prof, const std::string& plotdirectory, int saveFlag=1);
 
-bool PassSelection(ModuleEventWithRefClass* anEvent, double deltaTL, double deltaTR, double deltaTL_AveRef, double deltaTR_AveRef, std::map<std::string, std::map<int, std::vector<float>*> > ranges, int index1, double energyL, double energyR);
+bool PassSelection(ModuleEventWithRefClass* anEvent, double deltaTL, double deltaTR, double deltaTL_AveRef, double deltaTR_AveRef, std::map<std::string, std::map<int, std::vector<float>*> > &ranges, int index1, double energyL, double energyR);
 
 std::string GetQuantityFromFilename(const std::string& name);
 void SortPlotsByQuantity(const std::string& plotDir);
+
+//--------------
+void DrawHeaderLabel(const std::string& objName);
+void SaveProfileOverlayToCanvas(TFile* outFile,TH2* histo2,TProfile* prof,const std::string& plotdirectory,TF1* fit = nullptr,int saveFlag = 1);
+TF1* FitAndSaveAmplitudeWalkProfile(TFile* outFile,TProfile* prof,const std::string& plotdirectory,double energyMin,int polOrder = 2,int minEntriesPerBin = 20,double outlierNSigma = 3.,int saveFlag = 1);
+
+enum FitModel
+{
+  kExpDecay,
+  kInvSqrt
+};
+TF1* FitAndSaveAmplitudeWalkProfile_v2(TFile* outFile,TProfile* prof,double energyMin,double energyMax,bool saveFlag = 1,FitModel model = kExpDecay);
 
 #endif // REFERENCECHARACTERIZATION_HELPER_H

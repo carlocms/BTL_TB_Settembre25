@@ -12,7 +12,7 @@ TString cmsText     = "CMS";
 float cmsTextFont   = 61;  // default is helvetic-bold
 
 bool writeExtraText = false;
-TString extraText   = " Phase-2 Simulation";
+TString extraText   = " Preliminary";
 float extraTextFont = 52;  // default is helvetica-italics
 
 // text sizes and text offsets with respect to the top frame
@@ -32,13 +32,13 @@ float extraOverCmsTextSize  = 0.76;
 TString lumi_13TeV = "20.1 fb^{-1}";
 TString lumi_8TeV  = "19.7 fb^{-1}";
 TString lumi_7TeV  = "5.1 fb^{-1}";
-TString lumi_sqrtS = "";
+TString lumi_sqrtS = "BTL Test Beam";
 
 bool drawLogo      = false;
 
 
 
-void CMS_lumi(TPad* pad, int iPeriod=3, int iPosX=10)
+void CMS_lumi(TPad* pad, int iPeriod=3, int iPosX=0)
 {            
   bool outOfFrame = false;
   if( iPosX/10==0 ) 
@@ -168,7 +168,7 @@ void CMS_lumi(TPad* pad, int iPeriod=3, int iPosX=10)
       pad_logo->Modified();
       pad->cd();
     }
-    else
+  /*  else
     {
       latex.SetTextFont(cmsTextFont);
       latex.SetTextSize(cmsTextSize*t);
@@ -181,7 +181,34 @@ void CMS_lumi(TPad* pad, int iPeriod=3, int iPosX=10)
         latex.SetTextSize(extraTextSize*t);
         latex.DrawLatex(posX_, posY_- relExtraDY*cmsTextSize*t, extraText);
       }
-    }
+    }*/
+    else
+{
+  // =========================================
+  // COMMON Y POSITION (same line)
+  // =========================================
+  float y = 1 - t + 0.01;
+
+  // =========================================
+  // LEFT: CMS Preliminary
+  // =========================================
+  latex.SetTextFont(cmsTextFont);
+  latex.SetTextSize(cmsTextSize * t);
+  latex.SetTextAlign(11); // left aligned
+
+  float xLeft = l + 0.02*(1 - l - r);
+  latex.DrawLatex(xLeft, y, cmsText);
+
+  // =========================================
+  // RIGHT: BTL Test Beam
+  // =========================================
+  latex.SetTextFont(extraTextFont);
+  latex.SetTextSize(extraTextSize * t);
+  latex.SetTextAlign(11); // right aligned
+
+  float xRight = l + 0.15*(1 - l - r);
+  latex.DrawLatex(xRight, y, extraText);
+}
   }
   else if( writeExtraText )
   {

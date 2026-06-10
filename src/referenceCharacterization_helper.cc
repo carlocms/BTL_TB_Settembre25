@@ -1,4 +1,5 @@
 #include "interface/referenceCharacterization_helper.h"
+#include "macros/CMS_lumi.h"
 
 SigmaResult ilTriangoloNo(float sigma12, float sigma23, float sigma13, float sigmaCorr) {
   SigmaResult res;
@@ -52,7 +53,8 @@ void SaveHistoToCanvas(TFile* outFile, TH1F* histo, const std::string& plotdirec
   outFile->cd();
   AutoRangeRMS(histo);
   TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 600, 500);
-  histo->Draw();    
+  histo->Draw();
+  DrawHeaderLabel(histo->GetName());  
   histo->Write();
   c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
   delete c;
@@ -64,7 +66,8 @@ void SaveHisto2ToCanvas(TFile* outFile, TH2* histo, const std::string& plotdirec
   }
   outFile->cd();
   TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 600, 500);
-  histo->Draw("COLZ");    
+  histo->Draw("COLZ");
+  DrawHeaderLabel(histo->GetName());  
   histo->Write();
   c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
   delete c;
@@ -108,6 +111,7 @@ void SaveProfileToCanvas(TFile* outFile, TProfile* prof, const std::string& plot
   }
   TCanvas* c = new TCanvas(Form("c_%s", prof->GetName()), prof->GetName(), 600, 500);
   prof->Draw();
+  DrawHeaderLabel(prof->GetName());
   c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
   outFile->cd();
   prof->Write();
@@ -158,6 +162,7 @@ TF1* FitAndSaveHisto(TFile* outFile, TH1F* histo, const std::string& plotdirecto
   f->SetParameters(histo->GetMaximum(), peakX, 20);
   histo->Fit(f, "QRS");
   histo->Draw();
+  DrawHeaderLabel(histo->GetName());
   c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
   if (saveFlag == 1) {
     outFile->cd();
@@ -209,6 +214,7 @@ TF1* FitAndSaveProfile(TFile* outFile, TProfile* prof, const std::string& plotdi
   TF1* f = new TF1(Form("f_%s", prof->GetName()), "pol1", xmin, xmax);
   prof->Fit(f, "QRS");
   prof->Draw();
+  DrawHeaderLabel(prof->GetName());
   c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
   if (saveFlag == 1) {
     outFile->cd();
@@ -219,7 +225,7 @@ TF1* FitAndSaveProfile(TFile* outFile, TProfile* prof, const std::string& plotdi
   return f;
 }
 
-bool PassSelection(ModuleEventWithRefClass* anEvent, double deltaTL, double deltaTR, double deltaTL_AveRef, double deltaTR_AveRef, std::map<std::string, std::map<int, std::vector<float>*> > ranges, int index1, double energyL, double energyR)
+bool PassSelection(ModuleEventWithRefClass* anEvent, double deltaTL, double deltaTR, double deltaTL_AveRef, double deltaTR_AveRef, std::map<std::string, std::map<int, std::vector<float>*> > &ranges, int index1, double energyL, double energyR)
 {
     if (std::abs(deltaTL) > 5000 || std::abs(deltaTR) > 5000 || std::abs(deltaTL_AveRef) > 5000 || std::abs(deltaTR_AveRef) > 5000)
         return false;
@@ -279,4 +285,604 @@ void SortPlotsByQuantity(const std::string& plotDir)
         rename(oldPath.c_str(), newPath.c_str());
     }
     closedir(dir);
+}
+
+
+//--------------------------------------------------------------
+ 
+void DrawHeaderLabel(const std::string& objName)
+{
+  std::regex re("bar([0-9]+)_Vov([0-9]+\\.[0-9]+)_th([0-9]+)");
+  std::smatch match;
+
+  if(!std::regex_search(objName, match, re))
+    return;
+
+  std::string bar = match[1];
+  std::string vov = match[2];
+  std::string th  = match[3];
+
+  std::string side = "";
+
+  if(objName.find("_eL_") != std::string::npos ||
+     objName.find("_tL_") != std::string::npos ||
+     objName.find("phaseL") != std::string::npos)
+    side = "L";
+
+  else if(objName.find("_eR_") != std::string::npos ||
+          objName.find("_tR_") != std::string::npos ||
+          objName.find("phaseR") != std::string::npos)
+    side = "R";
+
+  TLatex latex;
+  latex.SetNDC();
+  latex.SetTextAlign(22);     
+  latex.SetTextSize(0.040);
+  latex.SetTextColor(kRed+1);
+  latex.DrawLatex(0.50,0.88,Form("Bar %s | V_{OV} = %s V | th = %s ADC",bar.c_str(),vov.c_str(),th.c_str()));
+}
+
+
+
+// ============= TProfile and TH2F in a same canvas =============
+//========================================================================
+void SaveProfileOverlayToCanvas(
+    TFile* outFile,
+    TH2* histo2,
+    TProfile* prof,
+    const std::string& plotdirectory,
+    TF1* fit,
+    int saveFlag
+)
+{
+    if (!histo2 || !prof)
+    {
+        std::cerr << "[SKIP] Null pointer" << std::endl;
+        return;
+    }
+
+    TCanvas* c = new TCanvas(Form("c_overlay_%s", histo2->GetName()),histo2->GetName(),1280,720);
+    c->SetGridx();
+    c->SetGridy();
+
+    double meanY = histo2->GetMean(2);
+    double rmsY  = histo2->GetRMS(2);
+    histo2->GetYaxis()->SetRangeUser(meanY - 5.*rmsY,meanY + 5.*rmsY);
+    
+    histo2->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
+    histo2->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
+    histo2->GetXaxis()->SetTitleSize(0.060);
+    histo2->GetYaxis()->SetTitleSize(0.060);
+    histo2->GetXaxis()->SetLabelSize(0.050);
+    histo2->GetYaxis()->SetLabelSize(0.050);
+    histo2->GetYaxis()->SetTitleOffset(1.15);
+    histo2->Draw("COLZ");
+
+    prof->SetMarkerStyle(20);
+    prof->SetMarkerSize(0.9);
+    prof->SetMarkerColor(kBlack);
+    prof->SetLineColor(kBlack);
+
+    prof->Draw("same");
+
+    if (fit)
+    {
+        fit->SetLineColor(kRed+1);
+        fit->SetLineWidth(3);
+        fit->Draw("same");
+    }
+
+    DrawHeaderLabel(histo2->GetName());
+/*
+    TLegend* leg = new TLegend(0.15,0.75,0.40,0.88);
+    leg->SetBorderSize(0);
+    leg->SetFillStyle(0);
+    leg->AddEntry(prof,"TProfile","pl");
+
+    if (fit) leg->AddEntry(fit,"Fit","l");
+
+    leg->Draw();
+*/
+    CMS_lumi(c,0,11);
+    c->Modified();
+    c->Update();    
+    c->SaveAs(Form("%s/%s.png",plotdirectory.c_str(),c->GetName()));
+
+    if (saveFlag)
+    {
+        outFile->cd();
+        histo2->Write();
+        prof->Write();
+
+        if (fit) fit->Write();
+    }
+
+    //delete leg;
+    delete c;
+}
+
+
+// ============= For Amplitude walk correction Profile Fit =============
+//======================================================================
+TF1* FitAndSaveAmplitudeWalkProfile(
+    TFile* outFile,
+    TProfile* prof,
+    const std::string& plotdirectory,
+    double energyMin,
+    int polOrder,
+    int minEntriesPerBin,
+    double outlierNSigma,
+    int saveFlag
+)
+{
+  if (!prof)
+  {
+    std::cerr << "[SKIP] Profile null" << std::endl;
+    return nullptr;
+  }
+
+  if (prof->GetEntries() < 10)
+  {
+    std::cerr << "[SKIP] Few entries: "<< prof->GetName()<< std::endl;
+    return nullptr;
+  }
+
+  // =====================================================
+  // Build graph from profile
+  // =====================================================
+
+  std::vector<double> vx;
+  std::vector<double> vy;
+  std::vector<double> vex;
+  std::vector<double> vey;
+
+  for (int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if (prof->GetBinEntries(i) < minEntriesPerBin) continue;
+
+    double x = prof->GetBinCenter(i);
+
+    if (x < energyMin) continue;
+
+    double y  = prof->GetBinContent(i);
+    double ey = prof->GetBinError(i);
+
+    if (ey <= 0.) continue;
+
+    vx.push_back(x);
+    vy.push_back(y);
+    vex.push_back(0.);
+    vey.push_back(ey);
+  }
+
+  if (vx.size() < 5)
+  {
+    std::cerr << "[SKIP] Too few good bins: " << prof->GetName() << std::endl;
+    return nullptr;
+  }
+
+  TGraphErrors* gr =new TGraphErrors(vx.size(),vx.data(),vy.data(),vex.data(),vey.data());
+  // =====================================================
+  // Full profile range
+  // =====================================================
+  double xminProfile = prof->GetXaxis()->GetXmin();
+  double xmaxProfile = prof->GetXaxis()->GetXmax();
+
+  // =====================================================
+  // First fit
+  // =====================================================
+  TF1* f1 = new TF1(Form("f1_%s",prof->GetName()),Form("pol%d",polOrder),energyMin,xmaxProfile);
+  gr->Fit(f1,"Q");
+
+  // =====================================================
+  // Residual RMS
+  // =====================================================
+  std::vector<double> residuals;
+
+  for (int i = 0; i < gr->GetN(); ++i)
+  {
+    double x,y;
+    gr->GetPoint(i,x,y);
+    residuals.push_back(y - f1->Eval(x));
+  } 
+
+  double meanRes = 0.;
+
+  for (auto r : residuals)
+    meanRes += r;
+
+  meanRes /= residuals.size();
+  double rmsRes = 0.;
+
+  for (auto r : residuals)
+    rmsRes += (r-meanRes)*(r-meanRes);
+
+  rmsRes /= residuals.size();
+  rmsRes = sqrt(rmsRes);
+
+  // =====================================================
+  // Build cleaned + rejected graphs
+  // =====================================================
+  std::vector<double> vxClean;
+  std::vector<double> vyClean;
+  std::vector<double> vexClean;
+  std::vector<double> veyClean;
+
+  std::vector<double> vxReject;
+  std::vector<double> vyReject;
+  std::vector<double> vexReject;
+  std::vector<double> veyReject;
+
+  for (int i = 0; i < gr->GetN(); ++i)
+  {
+    double x,y;
+    gr->GetPoint(i,x,y);
+
+    double residual = y - f1->Eval(x);
+
+    bool keep = fabs(residual-meanRes) <= outlierNSigma*rmsRes;
+
+    if (keep)
+    {
+      vxClean.push_back(x);
+      vyClean.push_back(y);
+      vexClean.push_back(0.);
+      veyClean.push_back(gr->GetErrorY(i));
+    }
+    else
+    {
+      vxReject.push_back(x);
+      vyReject.push_back(y);
+      vexReject.push_back(0.);
+      veyReject.push_back(gr->GetErrorY(i));
+    }
+  }
+
+  if (vxClean.size() < 5)
+  {
+    std::cerr << "[SKIP] Too many outliers removed: "<< prof->GetName()<< std::endl;
+    delete gr;
+    delete f1;
+    return nullptr;
+  }
+
+  TGraphErrors* grClean = new TGraphErrors(vxClean.size(),vxClean.data(),vyClean.data(),vexClean.data(),veyClean.data());
+//  TGraphErrors* grReject = new TGraphErrors(vxReject.size(),vxReject.data(),vyReject.data(),vexReject.data(),veyReject.data());
+
+  // =====================================================
+  // Final fit
+  // =====================================================
+  double fitXMin = *std::min_element(vxClean.begin(),vxClean.end());
+  double fitXMax = *std::max_element(vxClean.begin(),vxClean.end());
+  gStyle->SetOptFit(0);
+  gStyle->SetOptStat(0);
+  
+  TF1* fFinal = new TF1(Form("f_%s",prof->GetName()),Form("pol%d",polOrder),fitXMin,fitXMax);
+  grClean->Fit(fFinal,"QRS");
+
+  // =====================================================
+  // Style
+  // =====================================================
+
+  prof->SetMarkerStyle(20);
+  prof->SetMarkerSize(0.8);
+  prof->SetMarkerColor(kBlack);
+  prof->SetLineColor(kBlack);
+
+  grClean->SetMarkerStyle(20);
+  grClean->SetMarkerSize(1.2);
+  grClean->SetMarkerColor(kRed);
+  grClean->SetLineColor(kRed);
+
+  //grReject->SetMarkerStyle(20);
+  //grReject->SetMarkerSize(1.0);
+  //grReject->SetMarkerColor(kGray+2);
+  //grReject->SetLineColor(kGray+2);
+
+  fFinal->SetLineColor(kBlue+1);
+  fFinal->SetLineWidth(3);
+
+  // =====================================================
+  // Determine Y range from FULL profile
+  // =====================================================
+  double ymin =  1.e9;
+  double ymax = -1.e9;
+
+  for (int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if (prof->GetBinEntries(i) <= 0) continue;
+
+    double y = prof->GetBinContent(i);
+    ymin = std::min(ymin,y);
+    ymax = std::max(ymax,y);
+  }
+
+  double margin = 0.15*(ymax-ymin);
+  if( margin <= 0. ) margin = 1.;
+ 
+  // =====================================================
+  // Draw
+  // =====================================================
+  TCanvas* c = new TCanvas(Form("c_%s",prof->GetName()),prof->GetName(),1280,720);
+
+  //c->SetGridx();
+  //c->SetGridy();
+
+  TH1F* frame =c->DrawFrame(xminProfile,ymin-margin,xmaxProfile,ymax+margin);
+  frame->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
+  frame->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
+
+  // ------------------------------------
+  // Full original profile
+  // ------------------------------------
+  prof->Draw("PE SAME");
+
+  // ------------------------------------
+  // Rejected points
+  // ------------------------------------
+  //if (grReject->GetN() > 0) grReject->Draw("P SAME");
+
+  // ------------------------------------
+  // Points used in fit
+  // ------------------------------------
+  grClean->Draw("P SAME");
+ 
+  // ------------------------------------
+  // Final fit
+  // ------------------------------------
+  fFinal->Draw("SAME");
+  DrawHeaderLabel(prof->GetName());
+/*
+  // =====================================================
+  // Legend
+  // =====================================================
+  double chi2 = fFinal->GetChisquare();
+  int    ndf  = fFinal->GetNDF();
+
+  TLegend* leg =new TLegend(0.50,0.6,0.8,0.85);
+  leg->SetBorderSize(1);
+  leg->SetFillStyle(1001);
+  leg->AddEntry(prof,"Original TProfile","p");
+  leg->AddEntry(grClean,"Points used in fit","p");
+  //if (grReject->GetN() > 0) leg->AddEntry(grReject,"Rejected points","p");
+  leg->AddEntry(fFinal,Form("pol%d fit",polOrder),"l");
+
+  for(int ipar = 0; ipar < fFinal->GetNpar(); ++ipar)
+  {
+  leg->AddEntry((TObject*)0,Form("p%d = %.4g #pm %.2g",ipar, fFinal->GetParameter(ipar),fFinal->GetParError(ipar)),"");
+  }
+
+  leg->AddEntry((TObject*)0,Form("#chi^{2}/ndf = %.1f / %d",chi2,ndf),"");
+  leg->Draw();
+*/
+
+  // =====================================================
+  // Legend
+  // =====================================================
+  TLegend* leg = new TLegend(0.52, 0.7, 0.88, 0.85);
+  leg->SetBorderSize(0);
+  leg->SetFillStyle(0);      // transparent
+  leg->SetTextFont(42);
+  leg->SetTextSize(0.030);
+
+  leg->AddEntry(prof,   "TProfile (all bins)", "p");
+  leg->AddEntry(grClean, "Used in fit",        "p");
+  leg->AddEntry(fFinal,  Form("Fit: pol %d", polOrder), "l");
+
+  leg->Draw();
+
+  double chi2 = fFinal->GetChisquare();
+  int    ndf  = fFinal->GetNDF();
+  double chi2ndf = (ndf > 0) ? chi2 / ndf : 0.0;
+ 
+  // --- compact box (top-right, but not overlapping legend)
+  TPaveText* pt = new TPaveText(0.52, 0.48, 0.88, 0.63,"NDC");//,"NDC"
+  pt->SetBorderSize(0);
+  pt->SetFillColor(0);
+  pt->SetFillStyle(0);       // transparent
+  pt->SetTextFont(42);
+  pt->SetTextSize(0.028);
+  pt->SetTextAlign(12);
+
+  // Header
+  //pt->AddText("Fit summary");
+
+  // Parameters (clean formatting)
+  for (int i = 0; i < fFinal->GetNpar(); ++i)
+  {
+    pt->AddText(Form("p_{%d} = %.4g #pm %.2g",
+                     i,
+                     fFinal->GetParameter(i),
+                     fFinal->GetParError(i)));
+  }
+
+  //pt->AddText(" ");
+
+  // Chi2 block (highlighted structure)
+  pt->AddText(Form("#chi^{2} / ndf = %.2f / %d  = %.2f",
+                  chi2,
+                  ndf,
+                  chi2ndf));
+
+  pt->Draw();
+
+  CMS_lumi(c,0,11);
+  c->Modified();
+  c->Update();
+  c->SaveAs(Form("%s/%s.png",plotdirectory.c_str(),c->GetName()));
+
+
+  // =====================================================
+  // Save
+  // =====================================================
+  if (saveFlag)
+  {
+    outFile->cd();
+    prof->Write();
+    gr->Write(Form("grAll_%s",prof->GetName()));
+    grClean->Write(Form("grFit_%s",prof->GetName()));
+    //grReject->Write(Form("grRejected_%s",prof->GetName()));
+    fFinal->Write();
+  }
+
+  delete leg;
+  delete c;
+  delete f1;
+  delete gr;
+
+  return fFinal;
+}
+
+
+
+TF1* FitAndSaveAmplitudeWalkProfile_v2(
+    TFile* outFile,
+    TProfile* prof,
+    double energyMin,
+    double energyMax,
+    bool saveFlag,
+    FitModel model
+)
+{
+  if (!prof)
+  {
+    std::cerr << "[SKIP] Null profile\n";
+    return nullptr;
+  }
+
+  if (prof->GetEntries() < 10)
+  {
+    std::cerr << "[SKIP] Too few entries: " << prof->GetName() << "\n";
+    return nullptr;
+  }
+
+  // ================================
+  // Build TGraphErrors from profile
+  // ================================
+  std::vector<double> x, y, ex, ey;
+
+  for (int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if (prof->GetBinEntries(i) < 5) continue;
+
+    double xi = prof->GetBinCenter(i);
+    if (xi < energyMin || xi > energyMax) continue;
+
+    double yi = prof->GetBinContent(i);
+    double eyi = prof->GetBinError(i);
+
+    if (eyi <= 0) continue;
+
+    x.push_back(xi);
+    y.push_back(yi);
+    ex.push_back(0.);
+    ey.push_back(eyi);
+  }
+
+  if (x.size() < 5)
+  {
+    std::cerr << "[SKIP] Too few valid bins\n";
+    return nullptr;
+  }
+
+  TGraphErrors* gr = new TGraphErrors(x.size(), x.data(), y.data(), ex.data(), ey.data());
+
+  // ================================
+  // Choose fit function (HARD CODED)
+  // ================================
+  TF1* f = nullptr;
+
+  if (model == kExpDecay)
+  {
+    // a * exp(-b x)
+    f = new TF1(Form("f_exp_%s", prof->GetName()),
+                "[0]*TMath::Exp(-[1]*x) + [2]*x + [3]",
+                energyMin, energyMax);
+
+    //f->SetParameters(1.0, 0.001);
+    //f->SetParameters(-200, 0.03, -1.0, -1200);
+    double C = -1.;
+double D = y.back();
+
+if (x.size() > 10)
+{
+    int iTail = 0.8*x.size();
+
+    double x1 = x[iTail];
+    double y1 = y[iTail];
+
+    double x2 = x.back();
+    double y2 = y.back();
+
+    C = (y2-y1)/(x2-x1);
+    D = y2 - C*x2;
+}
+
+double A =
+    y.front()
+    - (C*x.front()+D);
+
+double tau =
+    0.2*(energyMax-energyMin);
+
+double B = 1./tau;
+
+f->SetParameters(A,B,C,D);
+
+f->SetParLimits(1,1e-5,1.);
+  }
+  else if (model == kInvSqrt)
+  {
+    // a / sqrt(x)
+    f = new TF1(Form("f_isqrt_%s", prof->GetName()),
+                "[0]/TMath::Sqrt(x)",
+                energyMin, energyMax);
+
+    f->SetParameter(0, 2.0);
+  }
+
+  // ================================
+  // Fit
+  // ================================
+  gr->Fit(f, "Q");
+
+  // ================================
+  // Style + plot
+  // ================================
+  TCanvas* c = new TCanvas(Form("c_%s", prof->GetName()),
+                           prof->GetName(),
+                           900, 700);
+
+  c->SetGrid();
+
+  gr->SetMarkerStyle(20);
+  gr->SetMarkerSize(0.8);
+  gr->SetMarkerColor(kBlack);
+
+  f->SetLineColor(kRed);
+  f->SetLineWidth(2);
+
+  gr->Draw("AP");
+  f->Draw("SAME");
+
+  gr->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
+  gr->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
+
+  // ================================
+  // Save
+  // ================================
+  if (saveFlag && outFile)
+  {
+    outFile->cd();
+    prof->Write();
+    gr->Write(Form("gr_%s", prof->GetName()));
+    f->Write();
+  }
+
+  c->SaveAs(Form("fit_%s.png", prof->GetName()));
+
+  delete c;
+  delete gr;
+
+  return f;
 }

@@ -77,8 +77,12 @@ public:
   long long timeR;
   unsigned short t1fineL;
   unsigned short t1fineR;
+  unsigned short t1coarseL;
+  unsigned short t1coarseR;
   float qT1L;
   float qT1R;
+  unsigned short tacID_L;
+  unsigned short tacID_R;
   // reference bar
   float energyL_ref;
   float energyR_ref;
@@ -90,8 +94,12 @@ public:
   long long timeR_ref_cor;
   unsigned short t1fineL_ref;
   unsigned short t1fineR_ref;
+  unsigned short t1coarseL_ref;
+  unsigned short t1coarseR_ref;
   float qT1L_ref;
   float qT1R_ref;
+  unsigned short tacID_L_ref;
+  unsigned short tacID_R_ref;  
   // tracking info
   int nhits;
   float x;

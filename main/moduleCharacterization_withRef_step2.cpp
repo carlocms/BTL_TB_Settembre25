@@ -219,26 +219,72 @@ int main(int argc, char** argv)
   std::map<double,TH1F*> h1_phaseAve;
   std::map<double,TH1F*> h1_phaseR;
   std::map<double,TH1F*> h1_phaseL;
+  std::map<double,TH2F*> h2_phaseL_vs_phaseRefAve;
+  std::map<double,TH2F*> h2_phaseR_vs_phaseRefAve;
 
   // 1. DUT - REF raw 
   // -    DUT module infos - tAverage REF 
   std::map<double,TH1F*> h1_deltaT_tL_tAveRef;
   std::map<double,TH1F*> h1_deltaT_tR_tAveRef;
   std::map<double,TH2F*> h2_deltaT_tL_tAveRef_vs_eL;
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRef_vs_eR;
   std::map<double,TH2F*> h2_deltaT_tL_tAveRef_vs_eAveRef;
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRef_vs_eAveRef;
 
   // 2. DUT - REF_cor 
   // -    DUT module infos - tAverage REF corrected for TW
   std::map<double,TH1F*> h1_deltaT_tL_tAveRefCor;
   std::map<double,TH1F*> h1_deltaT_tR_tAveRefCor;
   std::map<double,TH2F*> h2_deltaT_tL_tAveRefCor_vs_eL;
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRefCor_vs_eR;
   std::map<double,TH2F*> h2_deltaT_tL_tAveRefCor_vs_eAveRef;
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRefCor_vs_eAveRef;
 
   // 3. get DUT TW
   std::map<double,TProfile*> p1_deltaT_tL_tAveRefCor_vs_eL;
   std::map<double,TProfile*> p1_deltaT_tR_tAveRefCor_vs_eR;
   std::map<double,TF1*> f_LAve_eL;
   std::map<double,TF1*> f_RAve_eR;
+
+  // 4. phase correction checks
+  std::map<double,TProfile*> p1_qTL_vs_t1fineL;
+  std::map<double,TProfile*> p1_qTR_vs_t1fineR;
+  std::map<double,TH2F*> h2_qTL_vs_t1fineL;
+  std::map<double,TH2F*> h2_qTR_vs_t1fineR;
+  std::map<double,TProfile*> p1_qTL_vs_qTL_mod;
+  std::map<double,TProfile*> p1_qTR_vs_qTR_mod;
+  std::map<double,TH2F*> h2_qTL_vs_qTL_mod;
+  std::map<double,TH2F*> h2_qTR_vs_qTR_mod;
+  std::map<double,TProfile*> p1_DeltaTRaw_vs_qTL_mod;
+  std::map<double,TProfile*> p1_DeltaTRaw_vs_qTR_mod;
+  std::map<double,TH2F*> h2_DeltaTRaw_vs_qTL_mod;
+  std::map<double,TH2F*> h2_DeltaTRaw_vs_qTR_mod;
+  std::map<double,TProfile*> p1_t1fineL_vs_qTL;
+  std::map<double,TProfile*> p1_t1fineR_vs_qTR;
+  std::map<double,TH2F*> h2_t1fineL_vs_qTL;
+  std::map<double,TH2F*> h2_t1fineR_vs_qTR;
+  std::map<double,TProfile*> p1_t1fineL_ref_vs_qTL_ref;
+  std::map<double,TProfile*> p1_t1fineR_ref_vs_qTR_ref;  
+  std::map<double,TH2F*> h2_t1fineL_ref_vs_qTL_ref;
+  std::map<double,TH2F*> h2_t1fineR_ref_vs_qTR_ref;  
+
+  unsigned short t1fineL_ref_min = 1024;
+  unsigned short t1fineL_ref_max = 0;
+  unsigned short t1fineR_ref_min = 1024;
+  unsigned short t1fineR_ref_max = 0;
+  unsigned short t1fineL_min = 1024;
+  unsigned short t1fineL_max = 0;
+  unsigned short t1fineR_min = 1024;
+  unsigned short t1fineR_max = 0;  
+  float qT1L_ref_min = 2;
+  float qT1L_ref_max = 0;
+  float qT1R_ref_min = 2;
+  float qT1R_ref_max = 0;
+  float qT1L_min = 2;
+  float qT1L_max = 0;
+  float qT1R_min = 2;
+  float qT1R_max = 0;    
+
 
   std::unordered_set<int> barSet(barList.begin(), barList.end());
   std::map<int,std::map<int,bool> > accept;
@@ -255,10 +301,13 @@ int main(int argc, char** argv)
 	  mapIt.second -> GetEntry(entry);      
 	  if (!barSet.count(anEvent->barID)) continue;
 	  int index1( (10000*int(anEvent->Vov*100.)) + (100*anEvent->vth) + anEvent->barID );
+	  double index1_ref( (10000*int(anEvent->Vov*100.)) + (100*anEvent->vth) );
 	  accept[index1][entry] = false;	  
 	  int energyBinAverage = FindBin(0.5*(anEvent->energyL+anEvent->energyR),ranges["L-R"][index1])+1;
 	  double  index2( 10000000*energyBinAverage+index1 );
 
+	  if(anEvent->vth !=10) continue;
+	  //if(anEvent->tacID_L_ref != 0) continue;
 	  // ========== SELECTIONS ===========
 	  double deltaTL        = anEvent->timeL_ref - (0.5*(anEvent->timeL     + anEvent->timeR));
 	  double deltaTR        = anEvent->timeR_ref - (0.5*(anEvent->timeL     + anEvent->timeR));
@@ -267,9 +316,99 @@ int main(int argc, char** argv)
 	  double deltaTR_AveRef = anEvent->timeR - tAve_ref;
 	  bool pass = PassSelection(anEvent, deltaTL, deltaTR, deltaTL_AveRef, deltaTR_AveRef, ranges, index1, anEvent->energyL, anEvent->energyR);
 	  if (pass==false) continue;
+
+	  // =========== PHASE SELECTIONS =========== 
+	  //if(abs(anEvent->t1coarseL - anEvent->t1coarseL_ref) > 0.5 ) continue;
+          //if(abs(anEvent->t1coarseR - anEvent->t1coarseR_ref) > 0.5 ) continue;
+          //if(abs(anEvent->t1coarseL_ref - anEvent->t1coarseR_ref)) continue;
+
 	  accept[index1][entry] = true;
 	  // =================================
+
+	  if (anEvent->barID == 8 && anEvent->vth == 10 ) {
+	  if (anEvent->t1fineL_ref < t1fineL_ref_min) t1fineL_ref_min = anEvent->t1fineL_ref;
+	  if (anEvent->t1fineR_ref < t1fineR_ref_min) t1fineR_ref_min = anEvent->t1fineR_ref;
+          if (anEvent->t1fineL < t1fineL_min) t1fineL_min = anEvent->t1fineL;
+          if (anEvent->t1fineR < t1fineR_min) t1fineR_min = anEvent->t1fineR;
+
+          if (anEvent->t1fineL_ref > t1fineL_ref_max) t1fineL_ref_max = anEvent->t1fineL_ref;
+          if (anEvent->t1fineR_ref > t1fineR_ref_max) t1fineR_ref_max = anEvent->t1fineR_ref;
+          if (anEvent->t1fineL > t1fineL_max) t1fineL_max = anEvent->t1fineL;
+          if (anEvent->t1fineR > t1fineR_max) t1fineR_max = anEvent->t1fineR;
 	  
+
+          if (anEvent->qT1L_ref < qT1L_ref_min) qT1L_ref_min = anEvent->qT1L_ref;
+          if (anEvent->qT1R_ref < qT1R_ref_min) qT1R_ref_min = anEvent->qT1R_ref;
+          if (anEvent->qT1L < qT1L_min) qT1L_min = anEvent->qT1L;
+          if (anEvent->qT1R < qT1R_min) qT1R_min = anEvent->qT1R;
+
+          if (anEvent->qT1L_ref > qT1L_ref_max) qT1L_ref_max = anEvent->qT1L_ref;
+          if (anEvent->qT1R_ref > qT1R_ref_max) qT1R_ref_max = anEvent->qT1R_ref;
+          if (anEvent->qT1L > qT1L_max) qT1L_max = anEvent->qT1L;
+          if (anEvent->qT1R > qT1R_max) qT1R_max = anEvent->qT1R;
+	  }
+
+/*
+          if (anEvent->barID == 8 && anEvent->vth == 10 ) {
+	   if(abs(anEvent->t1coarseL - anEvent->t1coarseL_ref) > 0.5 || abs(anEvent->t1coarseR - anEvent->t1coarseR_ref) > 0.5){	  
+                  std::cout << "==================== EVENT DEBUG ====================\n";
+
+                  std::cout << std::fixed << std::setprecision(3);
+
+                  std::cout
+                  << std::setw(15) << "t1fineL_ref:"        << std::setw(12) << anEvent->t1fineL_ref
+                  << " | " << std::setw(15) << "t1fineR_ref:"        << std::setw(12) << anEvent->t1fineR_ref
+                  << " | " << std::setw(15) << "Mean t1fine_ref:" << std::setw(12) << 0.5*(anEvent->t1fineL_ref + anEvent->t1fineR_ref)
+                  << "\n";
+
+                  std::cout
+                  << std::setw(15) << "qT1_ref_L:" << std::setw(12) << anEvent->qT1L_ref
+                  << " | " << std::setw(15) << "qT1_ref_R:" << std::setw(12) << anEvent->qT1R_ref
+                  << "\n";
+		  
+                  std::cout
+                  << std::setw(15) << "t1coarse_ref_L:" << std::setw(12) << anEvent->t1coarseL_ref
+                  << " | " << std::setw(15) << "t1coarse_ref_R:" << std::setw(12) << anEvent->t1coarseR_ref
+                  << "\n";
+                  
+		  std::cout
+                  << std::setw(15) << "t1fine_DUT_L:"        << std::setw(12) << anEvent->t1fineL
+                  << " | " << std::setw(15) << "t1fine_DUT_R:"        << std::setw(12) << anEvent->t1fineR
+                  << "\n";
+
+		  std::cout
+                  << std::setw(15) << "qT1_DUT_L:" << std::setw(12) << anEvent->qT1L
+                  << " | " << std::setw(15) << "qT1_DUT_R:" << std::setw(12) << anEvent->qT1R
+                  << "\n";
+
+                  std::cout
+                  << std::setw(15) << "t1coarse_DUT_L:" << std::setw(12) << anEvent->t1coarseL
+                  << " | " << std::setw(15) << " t1coarse_DUT_R:" << std::setw(12) << anEvent->t1coarseR
+                  << "\n";
+
+                  std::cout
+                  << std::setw(15) << "t_ref_L:" << std::setw(12) << anEvent->timeL_ref
+                  << " | " << std::setw(15) << "t_ref_R:" << std::setw(12) << anEvent->timeR_ref
+                  << "\n";
+
+                  std::cout
+                  << std::setw(15) << "t_DUT_L:" << std::setw(12) << anEvent->timeL
+                  << " | " << std::setw(15) << "t_DUT_R:" << std::setw(12) << anEvent->timeR
+                  << "\n";
+
+                  //std::cout
+                  //<< std::setw(15) << "dT_corr_L:" << std::setw(12) << (deltaT_L_raw - TW_corr_L)
+                  //<< " | " << std::setw(15) << "dT_corr_R:" << std::setw(12) << (deltaT_R_raw - TW_corr_R)
+                  //<< "\n";
+
+                  std::cout << "=====================================================\n\n";
+          
+	   }
+            
+    	  }	  
+*/
+
+
 	  if( !h1_eL.count(index2) )
 	    {
 	      std::string labelLR_energyBin(Form("bar%02d_Vov%.02f_th%02d_energyBin%02d",anEvent->barID,anEvent->Vov,anEvent->vth,energyBinAverage));
@@ -285,22 +424,57 @@ int main(int argc, char** argv)
 	      h1_phaseL[index2]   = new TH1F(Form("h1_phaseL_%s",     labelLR_energyBin.c_str()), ";phase_{L};Events"  ,nbins, 100.,1000.);
 	      h1_phaseR[index2]   = new TH1F(Form("h1_phaseR_%s",     labelLR_energyBin.c_str()), ";phase_{R};Events"  ,nbins, 100.,1000.);
 	      h1_phaseAve[index2] = new TH1F(Form("h1_phaseAve_%s",labelLR_energyBin.c_str()),    ";phase_{avg};Events",nbins, 100.,1000.);
+              h2_phaseL_vs_phaseRefAve[index2] = new TH2F(Form("h2_phaseL_vs_phaseRefAve_%s",labelLR_energyBin.c_str()), ";phase_{L}^{DUT};phase_{avg}^{REF};Events", nbins2d, 0, 1024, nbins2d,0,1024);
+	      h2_phaseR_vs_phaseRefAve[index2] = new TH2F(Form("h2_phaseR_vs_phaseRefAve_%s",labelLR_energyBin.c_str()), ";phase_{R}^{DUT};phase_{avg}^{REF};Events", nbins2d, 0, 1024, nbins2d,0,1024);
+
 
 	      // --- 1. DUT - REF raw
 	      h1_deltaT_tL_tAveRef[index2] = new TH1F(Form("h1_deltaT_tL_tAveRef_%s",labelLR_energyBin.c_str()),";t_{L} - t_{avg}^{REF}; Events",nbins, maxT,-minT);
 	      h1_deltaT_tR_tAveRef[index2] = new TH1F(Form("h1_deltaT_tR_tAveRef_%s",labelLR_energyBin.c_str()),";t_{R} - t_{avg}^{REF}; Events",nbins, maxT,-minT);
 	      h2_deltaT_tL_tAveRef_vs_eL[index2] = new TH2F(Form("h2_deltaT_tL_tAveRef_vs_eL_%s",labelLR_energyBin.c_str()), ";energy_{L};t_{L} - t_{avg}^{REF};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
+	      h2_deltaT_tR_tAveRef_vs_eR[index2] = new TH2F(Form("h2_deltaT_tR_tAveRef_vs_eR_%s",labelLR_energyBin.c_str()), ";energy_{R};t_{R} - t_{avg}^{REF};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
 	      h2_deltaT_tL_tAveRef_vs_eAveRef[index2] = new TH2F(Form("h2_deltaT_tL_tAveRef_vs_eAveRef_%s",labelLR_energyBin.c_str()), ";energy_{avg}^{REF};t_{L} - t_{avg}^{REF};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
+              h2_deltaT_tR_tAveRef_vs_eAveRef[index2] = new TH2F(Form("h2_deltaT_tR_tAveRef_vs_eAveRef_%s",labelLR_energyBin.c_str()), ";energy_{avg}^{REF};t_{R} - t_{avg}^{REF};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
 
 	      // --- 2. DUT - REF_cor 
 	      h1_deltaT_tL_tAveRefCor[index2] = new TH1F(Form("h1_deltaT_tL_tAveRefCor_%s",labelLR_energyBin.c_str()),";t_{L} - t_{avg}^{REF, cor}; Events",nbins, maxT,-minT);
 	      h1_deltaT_tR_tAveRefCor[index2] = new TH1F(Form("h1_deltaT_tR_tAveRefCor_%s",labelLR_energyBin.c_str()),";t_{R} - t_{avg}^{REF, cor}; Events",nbins, maxT,-minT);
-	      h2_deltaT_tL_tAveRefCor_vs_eL[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_vs_eL_%s",labelLR_energyBin.c_str()), ";energy_{L};t_{L} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
+	      h2_deltaT_tL_tAveRefCor_vs_eL[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_vs_eL_%s",labelLR_energyBin.c_str()), ";energy_{L};t_{L} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, 2*nbins2d,maxT,-minT);
+	      h2_deltaT_tR_tAveRefCor_vs_eR[index2] = new TH2F(Form("h2_deltaT_tR_tAveRefCor_vs_eR_%s",labelLR_energyBin.c_str()), ";energy_{R};t_{R} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, 2*nbins2d,maxT,-minT);
 	      h2_deltaT_tL_tAveRefCor_vs_eAveRef[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_vs_eAveRef_%s",labelLR_energyBin.c_str()), ";energy_{avg}^{REF};t_{L} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
+              h2_deltaT_tR_tAveRefCor_vs_eAveRef[index2] = new TH2F(Form("h2_deltaT_tR_tAveRefCor_vs_eAveRef_%s",labelLR_energyBin.c_str()), ";energy_{avg}^{REF};t_{R} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
 
 	      // --- 3. get DUT TW 	      
 	      p1_deltaT_tL_tAveRefCor_vs_eL[index2] = new TProfile(Form("p1_deltaT_tL_tAveRefCor_vs_eL_%s",labelLR_energyBin.c_str()),";energy_{L};t_{L} - t_{avg}^{REF, cor}",nbinsProf,0,1024);
 	      p1_deltaT_tR_tAveRefCor_vs_eR[index2] = new TProfile(Form("p1_deltaT_tR_tAveRefCor_vs_eR_%s",labelLR_energyBin.c_str()),";energy_{R};t_{R} - t_{avg}^{REF, cor}",nbinsProf,0,1024);
+
+	      // --- 4. phase correction checks:
+	      p1_qTL_vs_t1fineL[index2] = new TProfile(Form("p1_qTL_vs_t1fineL_%s",labelLR_energyBin.c_str()),"",200,-10,6260.);
+              p1_qTR_vs_t1fineR[index2] = new TProfile(Form("p1_qTR_vs_t1fineR_%s",labelLR_energyBin.c_str()),"",200,-10,6260.);
+              h2_qTL_vs_t1fineL[index2] = new TH2F(Form("h2_qTL_vs_t1fineL_%s",labelLR_energyBin.c_str()),"",200,-10,6260., 68, 0., 1024.);
+              h2_qTR_vs_t1fineR[index2] = new TH2F(Form("h2_qTR_vs_t1fineR_%s",labelLR_energyBin.c_str()),"",200,-10,6260., 68, 0., 1024.);
+
+              p1_qTL_vs_qTL_mod[index2] = new TProfile(Form("p1_qTL_vs_qTL_mod_%s",labelLR_energyBin.c_str()),"",200,-10,6260.);
+              p1_qTR_vs_qTR_mod[index2] = new TProfile(Form("p1_qTR_vs_qTR_mod_%s",labelLR_energyBin.c_str()),"",200,-10,6260.);
+              h2_qTL_vs_qTL_mod[index2] = new TH2F(Form("h2_qTL_vs_qTL_mod_%s",labelLR_energyBin.c_str()),"",200,-10,6260., 200, 0., 2.);
+              h2_qTR_vs_qTR_mod[index2] = new TH2F(Form("h2_qTR_vs_qTR_mod_%s",labelLR_energyBin.c_str()),"",200,-10,6260., 200, 0., 2.);
+
+  	      p1_DeltaTRaw_vs_qTL_mod[index2] = new TProfile(Form("p1_DeltaTRaw_vs_qTL_mod_%s",labelLR_energyBin.c_str()),"",100,-10,6260.);
+              p1_DeltaTRaw_vs_qTR_mod[index2] = new TProfile(Form("p1_DeltaTRaw_vs_qTR_mod_%s",labelLR_energyBin.c_str()),"",100,-10,6260.);
+              h2_DeltaTRaw_vs_qTL_mod[index2] = new TH2F(Form("h2_DeltaTRaw_vs_qTL_mod_%s",labelLR_energyBin.c_str()),"",100,-10,6260., 2*nbins2d, maxT, -minT);
+              h2_DeltaTRaw_vs_qTR_mod[index2] = new TH2F(Form("h2_DeltaTRaw_vs_qTR_mod_%s",labelLR_energyBin.c_str()),"",100,-10,6260., 2*nbins2d, maxT, -minT);
+
+	      p1_t1fineL_vs_qTL[index2] = new TProfile(Form("p1_t1fineL_vs_qTL_%s",labelLR_energyBin.c_str()),"",68,0,1024.);
+	      p1_t1fineR_vs_qTR[index2] = new TProfile(Form("p1_t1fineR_vs_qTR_%s",labelLR_energyBin.c_str()),"",68,0,1024.);
+              h2_t1fineL_vs_qTL[index2] = new TH2F(Form("h2_t1fineL_vs_qTL_%s",labelLR_energyBin.c_str()),"",68,0.,1024., 200, 0., 2.);
+              h2_t1fineR_vs_qTR[index2] = new TH2F(Form("h2_t1fineR_vs_qTR_%s",labelLR_energyBin.c_str()),"",68,0.,1024., 200, 0., 2.);
+
+	      p1_t1fineL_ref_vs_qTL_ref[index1_ref] = new TProfile(Form("p1_t1fineL_ref_vs_qTL_ref_%s",labelLR_energyBin.c_str()),"",68,0,1024.);
+              p1_t1fineR_ref_vs_qTR_ref[index1_ref] = new TProfile(Form("p1_t1fineR_ref_vs_qTR_ref_%s",labelLR_energyBin.c_str()),"",68,0,1024.);
+              h2_t1fineL_ref_vs_qTL_ref[index1_ref] = new TH2F(Form("h2_t1fineL_ref_vs_qTL_ref_%s",labelLR_energyBin.c_str()),"",68,0.,1024., 200, 0., 2.);
+              h2_t1fineR_ref_vs_qTR_ref[index1_ref] = new TH2F(Form("h2_t1fineR_ref_vs_qTR_ref_%s",labelLR_energyBin.c_str()),"",68,0.,1024., 200, 0., 2.);
+
+
 	    }
 
 	  // -- average quantitites
@@ -310,6 +484,11 @@ int main(int argc, char** argv)
 	  // -- 2. DUT time - REFavg_cor
 	  double deltaTL_AveRefCor = anEvent->timeL - tAve_ref_cor;
 	  double deltaTR_AveRefCor = anEvent->timeR - tAve_ref_cor;
+
+	  // -- 4. Additional plot for phase correction checks
+	  long long qT_t0_L = anEvent->timeL % 6250;
+          long long qT_t0_R = anEvent->timeR % 6250;
+
 
 	  // -- fill histograms --
 	  // -- 0a. DUT energy
@@ -323,22 +502,56 @@ int main(int argc, char** argv)
 	  h1_phaseL[index2]   -> Fill( anEvent->t1fineL );
 	  h1_phaseR[index2]   -> Fill( anEvent->t1fineR );
 	  h1_phaseAve[index2] -> Fill( 0.5*(anEvent->t1fineL + anEvent->t1fineR) );
+	  h2_phaseL_vs_phaseRefAve[index2] -> Fill (anEvent->t1fineL, 0.5*(anEvent->t1fineL_ref + anEvent->t1fineR_ref));
+	  h2_phaseR_vs_phaseRefAve[index2] -> Fill (anEvent->t1fineR, 0.5*(anEvent->t1fineL_ref + anEvent->t1fineR_ref));
 
 	  // -- 1. DUT time - REFavg_raw
 	  h1_deltaT_tL_tAveRef[index2] -> Fill( deltaTL_AveRef );
 	  h1_deltaT_tR_tAveRef[index2] -> Fill( deltaTR_AveRef );
 	  h2_deltaT_tL_tAveRef_vs_eL[index2]       -> Fill( anEvent->energyL,  anEvent->timeL - tAve_ref);
+	  h2_deltaT_tR_tAveRef_vs_eR[index2]       -> Fill( anEvent->energyR,  anEvent->timeR - tAve_ref);
 	  h2_deltaT_tL_tAveRef_vs_eAveRef[index2]  -> Fill( energyRefAve,      anEvent->timeL - tAve_ref);
+	  h2_deltaT_tR_tAveRef_vs_eAveRef[index2]  -> Fill( energyRefAve,      anEvent->timeR - tAve_ref);
 
 	  // -- 2. DUT time - REFavg_cor
 	  h1_deltaT_tL_tAveRefCor[index2] -> Fill( deltaTL_AveRefCor );
 	  h1_deltaT_tR_tAveRefCor[index2] -> Fill( deltaTR_AveRefCor );	 
 	  h2_deltaT_tL_tAveRefCor_vs_eL[index2]       -> Fill( anEvent->energyL,  deltaTL_AveRefCor);
+	  h2_deltaT_tR_tAveRefCor_vs_eR[index2]       -> Fill( anEvent->energyR,  deltaTR_AveRefCor);
 	  h2_deltaT_tL_tAveRefCor_vs_eAveRef[index2]  -> Fill( energyRefAve,      deltaTL_AveRefCor);
+	  h2_deltaT_tR_tAveRefCor_vs_eAveRef[index2]  -> Fill( energyRefAve,      deltaTR_AveRefCor);
 
 	  // --- 3. get DUT TW 
 	  p1_deltaT_tL_tAveRefCor_vs_eL[index2] -> Fill( anEvent->energyL, deltaTL_AveRefCor );
 	  p1_deltaT_tR_tAveRefCor_vs_eR[index2] -> Fill( anEvent->energyR, deltaTR_AveRefCor );
+
+	  // --- 4. phase correction checks
+          p1_qTL_vs_t1fineL[index2] -> Fill (qT_t0_L, anEvent->t1fineL);
+	  p1_qTR_vs_t1fineR[index2] -> Fill (qT_t0_R, anEvent->t1fineR);
+          h2_qTL_vs_t1fineL[index2] -> Fill (qT_t0_L, anEvent->t1fineL);
+          h2_qTR_vs_t1fineR[index2] -> Fill (qT_t0_R, anEvent->t1fineR);	  
+          
+          p1_qTL_vs_qTL_mod[index2] -> Fill (qT_t0_L, anEvent->qT1L);
+	  p1_qTR_vs_qTR_mod[index2] -> Fill (qT_t0_R, anEvent->qT1R);
+          h2_qTL_vs_qTL_mod[index2] -> Fill (qT_t0_L, anEvent->qT1L);
+          h2_qTR_vs_qTR_mod[index2] -> Fill (qT_t0_R, anEvent->qT1R);
+         
+	  p1_DeltaTRaw_vs_qTL_mod[index2] -> Fill (qT_t0_L, deltaTL_AveRefCor);
+	  p1_DeltaTRaw_vs_qTR_mod[index2] -> Fill (qT_t0_R, deltaTR_AveRefCor);
+	  h2_DeltaTRaw_vs_qTL_mod[index2] -> Fill (qT_t0_L, deltaTL_AveRefCor);
+          h2_DeltaTRaw_vs_qTR_mod[index2] -> Fill (qT_t0_R, deltaTR_AveRefCor);
+
+	  p1_t1fineL_vs_qTL[index2] -> Fill (anEvent->t1fineL, anEvent->qT1L);
+          p1_t1fineR_vs_qTR[index2] -> Fill (anEvent->t1fineR, anEvent->qT1R);
+          h2_t1fineL_vs_qTL[index2] -> Fill (anEvent->t1fineL, anEvent->qT1L);
+          h2_t1fineR_vs_qTR[index2] -> Fill (anEvent->t1fineR, anEvent->qT1R);
+
+          p1_t1fineL_ref_vs_qTL_ref[index1_ref] -> Fill (anEvent->t1fineL_ref, anEvent->qT1L_ref);
+          p1_t1fineR_ref_vs_qTR_ref[index1_ref] -> Fill (anEvent->t1fineR_ref, anEvent->qT1R_ref);
+          h2_t1fineL_ref_vs_qTL_ref[index1_ref] -> Fill (anEvent->t1fineL_ref, anEvent->qT1L_ref);
+          h2_t1fineR_ref_vs_qTR_ref[index1_ref] -> Fill (anEvent->t1fineR_ref, anEvent->qT1R_ref);
+	  
+
 	} // end loop over entries
     }
   
@@ -346,7 +559,11 @@ int main(int argc, char** argv)
   for(auto& it : h1_eL)
     {      
       double index2 = it.first;
+      int index1 = int(index2)%10000000;
+      double energyMinL =ranges["L"][index1]->at(0);
+      double energyMinR = ranges["R"][index1]->at(0);
       outFile->cd();
+      
       // -- 0a. DUT energy
       f_eL[index2] = FitAndSaveHisto(outFile, h1_eL[index2], plotDir,1.0,0.5, 1, kLandau);
       f_eR[index2] = FitAndSaveHisto(outFile, h1_eR[index2], plotDir,1.0,0.5, 1, kLandau);
@@ -358,24 +575,86 @@ int main(int argc, char** argv)
       SaveHistoToCanvas(outFile, h1_phaseL[index2], plotDir);
       SaveHistoToCanvas(outFile, h1_phaseR[index2], plotDir);
       SaveHistoToCanvas(outFile, h1_phaseAve[index2], plotDir);
+      SaveHisto2ToCanvas(outFile, h2_phaseL_vs_phaseRefAve[index2], plotDir);
+      SaveHisto2ToCanvas(outFile, h2_phaseR_vs_phaseRefAve[index2], plotDir);
 
       // -- 1. DUT time - REFavg_raw
       f = FitAndSaveHisto(outFile, h1_deltaT_tL_tAveRef[index2], plotDir);
       f = FitAndSaveHisto(outFile, h1_deltaT_tR_tAveRef[index2], plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRef_vs_eL[index2], plotDir);
+      SaveHisto2ToCanvas(outFile, h2_deltaT_tR_tAveRef_vs_eR[index2], plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRef_vs_eAveRef[index2], plotDir);
+      SaveHisto2ToCanvas(outFile, h2_deltaT_tR_tAveRef_vs_eAveRef[index2], plotDir);
       
       // -- 2. DUT time - REFavg_cor
       f = FitAndSaveHisto(outFile, h1_deltaT_tL_tAveRefCor[index2], plotDir);
       f = FitAndSaveHisto(outFile, h1_deltaT_tR_tAveRefCor[index2], plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRefCor_vs_eL[index2], plotDir);
+      SaveHisto2ToCanvas(outFile, h2_deltaT_tR_tAveRefCor_vs_eR[index2], plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRefCor_vs_eAveRef[index2], plotDir);
+      SaveHisto2ToCanvas(outFile, h2_deltaT_tR_tAveRefCor_vs_eAveRef[index2], plotDir);
       
       // --- 3. get DUT TW
-      f_LAve_eL[index2] = FitAndSaveProfile(outFile, p1_deltaT_tL_tAveRefCor_vs_eL[index2], plotDir);
-      f_RAve_eR[index2]	= FitAndSaveProfile(outFile, p1_deltaT_tR_tAveRefCor_vs_eR[index2], plotDir);
+      //f_LAve_eL[index2] = FitAndSaveProfile(outFile, p1_deltaT_tL_tAveRefCor_vs_eL[index2], plotDir);
+      //f_RAve_eR[index2]	= FitAndSaveProfile(outFile, p1_deltaT_tR_tAveRefCor_vs_eR[index2], plotDir);
+      f_LAve_eL[index2] = FitAndSaveAmplitudeWalkProfile(outFile,p1_deltaT_tL_tAveRefCor_vs_eL[index2],plotDir,energyMinL,2,20,3.,1);
+      f_RAve_eR[index2] =FitAndSaveAmplitudeWalkProfile(outFile,p1_deltaT_tR_tAveRefCor_vs_eR[index2],plotDir,energyMinR,2,20,3.,1);
+      if (f_LAve_eL[index2]){
+      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tL_tAveRefCor_vs_eL[index2],p1_deltaT_tL_tAveRefCor_vs_eL[index2],plotDir,f_LAve_eL[index2]);
+      }
+      if (f_RAve_eR[index2]){
+      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tR_tAveRefCor_vs_eR[index2],p1_deltaT_tR_tAveRefCor_vs_eR[index2],plotDir,f_RAve_eR[index2]);
+      }
+    
+      // --- 4. phase correction checks
+      SaveProfileOverlayToCanvas(outFile, h2_DeltaTRaw_vs_qTL_mod[index2], p1_DeltaTRaw_vs_qTL_mod[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile, h2_DeltaTRaw_vs_qTR_mod[index2], p1_DeltaTRaw_vs_qTR_mod[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile, h2_qTL_vs_qTL_mod[index2], p1_qTL_vs_qTL_mod[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile, h2_qTR_vs_qTR_mod[index2], p1_qTR_vs_qTR_mod[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile, h2_DeltaTRaw_vs_qTL_mod[index2], p1_DeltaTRaw_vs_qTL_mod[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile, h2_DeltaTRaw_vs_qTR_mod[index2], p1_DeltaTRaw_vs_qTR_mod[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile, h2_t1fineL_vs_qTL[index2],p1_t1fineL_vs_qTL[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile, h2_t1fineR_vs_qTR[index2],p1_t1fineR_vs_qTR[index2], plotDir);
     }
-  
+
+ // - draw 1st loop plots
+  for(auto& it : p1_t1fineL_ref_vs_qTL_ref)
+    {
+      double index1_ref = it.first;
+      outFile->cd();
+      
+      SaveProfileOverlayToCanvas(outFile, h2_t1fineL_ref_vs_qTL_ref[index1_ref],p1_t1fineL_ref_vs_qTL_ref[index1_ref], plotDir);
+      SaveProfileOverlayToCanvas(outFile, h2_t1fineR_ref_vs_qTR_ref[index1_ref],p1_t1fineR_ref_vs_qTR_ref[index1_ref], plotDir);
+    }
+
+
+  std::cout
+	  << std::setw(15) << "t1fineL_ref_min:"        << std::setw(12) << t1fineL_ref_min
+	  << " | " << std::setw(15) << "t1fineL_ref_max:"        << std::setw(12) << t1fineL_ref_max
+	  << " | " << std::setw(15) << "t1fineR_ref_min:" << std::setw(12) << t1fineR_ref_min
+	  << " | " << std::setw(15) << "t1fineR_ref_max:"        << std::setw(12) << t1fineR_ref_max
+	  << "\n";
+    std::cout
+          << std::setw(15) << "t1fineL_min:"        << std::setw(12) << t1fineL_min
+          << " | " << std::setw(15) << "t1fineL_max:"        << std::setw(12) << t1fineL_max
+          << " | " << std::setw(15) << "t1fineR_min:" << std::setw(12) << t1fineR_min
+          << " | " << std::setw(15) << "t1fineR_max:"        << std::setw(12) << t1fineR_max
+          << "\n";
+  std::cout       
+          << std::setw(15) << "qT1L_ref_min:"        << std::setw(12) << qT1L_ref_min
+          << " | " << std::setw(15) << "qT1L_ref_max:"        << std::setw(12) << qT1L_ref_max
+          << " | " << std::setw(15) << "qT1R_ref_min:" << std::setw(12) << qT1R_ref_min
+          << " | " << std::setw(15) << "qT1R_ref_max:"        << std::setw(12) << qT1R_ref_max
+          << "\n";
+   std::cout
+          << std::setw(15) << "qT1L_min:"        << std::setw(12) << qT1L_min
+          << " | " << std::setw(15) << "qT1L_max:"        << std::setw(12) << qT1L_max
+          << " | " << std::setw(15) << "qT1R_min:" << std::setw(12) << qT1R_min
+          << " | " << std::setw(15) << "qT1R_max:"        << std::setw(12) << qT1R_max
+          << "\n";
+
+
+
   // ========================
   // 2nd loop 
   //  - build corrected DUT time
@@ -387,15 +666,21 @@ int main(int argc, char** argv)
 
   // 2. check residual dependence on energy DUT and energy REF
   std::map<double,TH2F*> h2_deltaT_tL_tAveRefCor_eCor_vs_eL;
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRefCor_eCor_vs_eR;
+  std::map<double,TProfile*> p1_deltaT_tL_tAveRefCor_eCor_vs_eL;
+  std::map<double,TProfile*> p1_deltaT_tR_tAveRefCor_eCor_vs_eR;
   std::map<double,TH2F*> h2_deltaT_tL_tAveRefCor_eCor_vs_eAveRef;
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRefCor_eCor_vs_eAveRef;
 
   // 3. derive phase corrections 
   std::map<double,TProfile*> p1_deltaT_tL_tAveRefCor_eCor_vs_phaseL;
+  std::map<double,TProfile*> p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR;
   std::map<double,TProfile*> p1_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve;
-  std::map<double,TProfile*> p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR;  
+  std::map<double,TProfile*> p1_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve;  
   std::map<double,TH2F*> h2_deltaT_tL_tAveRefCor_eCor_vs_phaseL;
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR;
   std::map<double,TH2F*> h2_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve;
-  std::map<double,TH2F*> h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR;  
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve;  
 
   // 4. time difference TW corrected and derive phase corrections
   std::map<double,TH1F*>     h1_deltaT_tL_tR_eRatioCor;
@@ -430,16 +715,23 @@ int main(int argc, char** argv)
 	      h1_deltaT_tR_tAveRefCor_eCor[index2] = new TH1F(Form("h1_deltaT_tR_tAveRefCor_eCor_%s",labelLR_energyBin.c_str()), ";t_{R}^{cor} - t_{avg}^{REF,cor}; Events", nbins, maxT, -minT);
 
 	      // --- 2. check residual dependence on energy DUT and energy REF
-	      h2_deltaT_tL_tAveRefCor_eCor_vs_eL[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_vs_eL_%s",labelLR_energyBin.c_str()), ";energy_{L};t_{L}^{cor} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
-	      h2_deltaT_tL_tAveRefCor_eCor_vs_eAveRef[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_vs_eAveRef_%s",labelLR_energyBin.c_str()), ";energy_{avg}^{REF};t_{L}^{cor} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, nbins2d,maxT,-minT);
+	      h2_deltaT_tL_tAveRefCor_eCor_vs_eL[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_vs_eL_%s",labelLR_energyBin.c_str()), ";energy_{L};t_{L}^{cor} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, 2*nbins2d,maxT,-minT);
+	      h2_deltaT_tR_tAveRefCor_eCor_vs_eR[index2] = new TH2F(Form("h2_deltaT_tR_tAveRefCor_eCor_vs_eR_%s",labelLR_energyBin.c_str()), ";energy_{R};t_{R}^{cor} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, 2*nbins2d,maxT,-minT);
+	      p1_deltaT_tL_tAveRefCor_eCor_vs_eL[index2] = new TProfile(Form("p1_deltaT_tL_tAveRefCor_eCor_vs_eL_%s",labelLR_energyBin.c_str()),";energy_{L};t_{L}^{cor} - t_{avg}^{REF,cor}",nbinsProf,0,1024);
+              p1_deltaT_tR_tAveRefCor_eCor_vs_eR[index2] = new TProfile(Form("p1_deltaT_tR_tAveRefCor_eCor_vs_eR_%s",labelLR_energyBin.c_str()),";energy_{R};t_{R}^{cor} - t_{avg}^{REF,cor}",nbinsProf,0,1024);
+	      h2_deltaT_tL_tAveRefCor_eCor_vs_eAveRef[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_vs_eAveRef_%s",labelLR_energyBin.c_str()), ";energy_{avg}^{REF};t_{L}^{cor} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, 2*nbins2d,maxT,-minT);
+              h2_deltaT_tR_tAveRefCor_eCor_vs_eAveRef[index2] = new TH2F(Form("h2_deltaT_tR_tAveRefCor_eCor_vs_eAveRef_%s",labelLR_energyBin.c_str()), ";energy_{avg}^{REF};t_{R}^{cor} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, 2*nbins2d,maxT,-minT);
 
 	      // --- 3. derive phase corrections
-	      p1_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2]       = new TProfile(Form("p1_deltaT_tL_tAveRefCor_eCor_vs_phaseL_%s",labelLR_energyBin.c_str()),";phase_{L};t_{L}^{cor} - t_{avg}^{REF, cor}",nbinsProf,100,1000);
-	      p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2]       = new TProfile(Form("p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR_%s",labelLR_energyBin.c_str()),";phase_{R};t_{R}^{cor} - t_{avg}^{REF, cor}",nbinsProf,100,1000);
-	      p1_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve[index2]  = new TProfile(Form("p1_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve_%s",labelLR_energyBin.c_str()), ";phase_{avg}^{REF};t_{L}^{cor} - t_{avg}^{REF, cor}",nbinsProf,100,1000);	      
-	      h2_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2]      = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_vs_phaseL_%s",labelLR_energyBin.c_str()),";phase_{L};t_{L}^{cor} - t_{avg}^{REF, cor};Events",nbins2d,100,1000, nbins2d,maxT,-minT);
-	      h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2]      = new TH2F(Form("h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR_%s",labelLR_energyBin.c_str()),";phase_{R};t_{R}^{cor} - t_{avg}^{REF, cor};Events",nbins2d,100,1000, nbins2d,maxT,-minT);
-	      h2_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve_%s",labelLR_energyBin.c_str()), ";phase_{avg}^{REF};t_{L}^{cor} - t_{avg}^{REF, cor}",nbins2d,100,1000, nbins2d,maxT,-minT);
+	      p1_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2]       = new TProfile(Form("p1_deltaT_tL_tAveRefCor_eCor_vs_phaseL_%s",labelLR_energyBin.c_str()),";phase_{L};t_{L}^{cor} - t_{avg}^{REF, cor}",nbinsProf,0,1024);
+	      p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2]       = new TProfile(Form("p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR_%s",labelLR_energyBin.c_str()),";phase_{R};t_{R}^{cor} - t_{avg}^{REF, cor}",nbinsProf,0,1024);
+	      p1_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve[index2]  = new TProfile(Form("p1_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve_%s",labelLR_energyBin.c_str()), ";phase_{avg}^{REF};t_{L}^{cor} - t_{avg}^{REF, cor}",nbinsProf,0,1024);	      
+	      p1_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve[index2]  = new TProfile(Form("p1_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve_%s",labelLR_energyBin.c_str()), ";phase_{avg}^{REF};t_{R}^{cor} - t_{avg}^{REF, cor}",nbinsProf,0,1024);
+	      h2_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2]      = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_vs_phaseL_%s",labelLR_energyBin.c_str()),";phase_{L};t_{L}^{cor} - t_{avg}^{REF, cor};Events",nbins2d,0,1024, 2*nbins2d,maxT,-minT);
+	      h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2]      = new TH2F(Form("h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR_%s",labelLR_energyBin.c_str()),";phase_{R};t_{R}^{cor} - t_{avg}^{REF, cor};Events",nbins2d,0,1024, 2*nbins2d,maxT,-minT);
+	      h2_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve_%s",labelLR_energyBin.c_str()), ";phase_{avg}^{REF};t_{L}^{cor} - t_{avg}^{REF, cor}",nbins2d,0,1024, 2*nbins2d,maxT,-minT);
+	      h2_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve[index2] = new TH2F(Form("h2_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve_%s",labelLR_energyBin.c_str()), ";phase_{avg}^{REF};t_{R}^{cor} - t_{avg}^{REF, cor}",nbins2d,0,1024, 2*nbins2d,maxT,-minT);
+
 	      // --- 4. time difference TW corrected and derive phase corrections 
 	      h1_deltaT_tL_tR_eRatioCor[index2] = new TH1F(Form("h1_deltaT_tL_tR_eRatioCor_%s",labelLR_energyBin.c_str()),";(t_{L} - t_{R})^{cor}; Events",nbins, -1000, 1000);
 	      p1_deltaT_tL_tR_eRatioCor_vs_phaseMean[index2] = new TProfile(Form("p1_deltaT_tL_tR_eRatioCor_vs_phaseMean_%s",labelLR_energyBin.c_str()), ";phase_{avg};t_{L}^{cor} - t_{R}^{cor}",nbinsProf, 100, 1000);
@@ -465,15 +757,21 @@ int main(int argc, char** argv)
 
 	  // 2. check residual dependence on energy DUT and energy REF
 	  h2_deltaT_tL_tAveRefCor_eCor_vs_eL[index2]      -> Fill( anEvent->energyL ,  deltaTL_eLCor );
+	  h2_deltaT_tR_tAveRefCor_eCor_vs_eR[index2]      -> Fill( anEvent->energyR ,  deltaTR_eRCor );
+          p1_deltaT_tL_tAveRefCor_eCor_vs_eL[index2]      -> Fill( anEvent->energyL ,  deltaTL_eLCor );
+          p1_deltaT_tR_tAveRefCor_eCor_vs_eR[index2]      -> Fill( anEvent->energyR ,  deltaTR_eRCor );	  
 	  h2_deltaT_tL_tAveRefCor_eCor_vs_eAveRef[index2] -> Fill( energyRefAve ,      deltaTL_eLCor );
+          h2_deltaT_tR_tAveRefCor_eCor_vs_eAveRef[index2] -> Fill( energyRefAve ,      deltaTR_eRCor );
 
 	  // 3. derive phase corrections
 	  p1_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2] -> Fill( anEvent->t1fineL, deltaTL_eLCor );
 	  p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2] -> Fill( anEvent->t1fineR, deltaTR_eRCor );
 	  p1_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve[index2] -> Fill( phaseRefAve, deltaTL_eLCor );
+	  p1_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve[index2] -> Fill( phaseRefAve, deltaTR_eRCor );
 	  h2_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2] -> Fill( anEvent->t1fineL, deltaTL_eLCor );
 	  h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2] -> Fill( anEvent->t1fineR, deltaTR_eRCor );
 	  h2_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve[index2] -> Fill( phaseRefAve, deltaTL_eLCor );
+          h2_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve[index2] -> Fill( phaseRefAve, deltaTR_eRCor );
 
 	  // 4. time difference TW corrected and derive phase corrections 
 	  h1_deltaT_tL_tR_eRatioCor[index2]      -> Fill(deltaTLR_eRatioCor);
@@ -492,16 +790,25 @@ int main(int argc, char** argv)
 
       // 2. check residual dependence on energy DUT and energy REF
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRefCor_eCor_vs_eL[index2], plotDir);
+      SaveHisto2ToCanvas(outFile, h2_deltaT_tR_tAveRefCor_eCor_vs_eR[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tL_tAveRefCor_eCor_vs_eL[index2],p1_deltaT_tL_tAveRefCor_eCor_vs_eL[index2],plotDir);
+      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tR_tAveRefCor_eCor_vs_eR[index2],p1_deltaT_tR_tAveRefCor_eCor_vs_eR[index2],plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRefCor_eCor_vs_eAveRef[index2], plotDir);
-
+      SaveHisto2ToCanvas(outFile, h2_deltaT_tR_tAveRefCor_eCor_vs_eAveRef[index2], plotDir);
+      
       // 3. derive phase corrections
       SaveProfileToCanvas(outFile, p1_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2], plotDir);
       SaveProfileToCanvas(outFile, p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2], plotDir);
       SaveProfileToCanvas(outFile, p1_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve[index2], plotDir);
+      SaveProfileToCanvas(outFile, p1_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve[index2], plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2], plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2], plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRefCor_eCor_vs_phaseRefAve[index2], plotDir);
+      SaveHisto2ToCanvas(outFile, h2_deltaT_tR_tAveRefCor_eCor_vs_phaseRefAve[index2], plotDir);
 
+      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2],p1_deltaT_tL_tAveRefCor_eCor_vs_phaseL[index2],plotDir);
+      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2],p1_deltaT_tR_tAveRefCor_eCor_vs_phaseR[index2],plotDir);
+      
       // 4. time difference TW corrected and derive phase corrections
       f = FitAndSaveHisto(outFile, h1_deltaT_tL_tR_eRatioCor[index2], plotDir);
       SaveProfileToCanvas(outFile, p1_deltaT_tL_tR_eRatioCor_vs_phaseMean[index2] , plotDir);
@@ -521,6 +828,9 @@ int main(int argc, char** argv)
 
   // 2. check residual dependence on phase
   std::map<double,TH2F*> h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL;
+  std::map<double,TH2F*> h2_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR;
+  std::map<double,TProfile*> p1_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL;
+  std::map<double,TProfile*> p1_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR;  
   std::map<double,TH2F*> h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseAveRef;
   
   minT = 0;
@@ -551,8 +861,11 @@ int main(int argc, char** argv)
 	      h1_deltaT_tL_tR_eRatioCor_phaseMeanCor[index2] = new TH1F(Form("h1_deltaT_tL_tR_eRatioCor_phaseMeanCor_%s",labelLR_energyBin.c_str()), ";t_{L}^{cor, ph} - t_{R}^{cor, ph}; Events", nbins, -1000,1000);
 
 	      // --- 2. check residual dependence on phase
-	      h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseAveRef[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseAveRef_%s",labelLR_energyBin.c_str()), ";t1fine_{avg}^{REF}; t_{L}^{cor, ph} - t_{avg}^{REF,cor}; Events", nbins2d, 100,1000, nbins2d,minT,maxT);
-	      h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL_%s",labelLR_energyBin.c_str()), ";t1fine_{L}; t_{L}^{cor, ph} - t_{avg}^{REF,cor}; Events", nbins2d, 100,1000, nbins2d, minT, maxT);
+	      h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseAveRef[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseAveRef_%s",labelLR_energyBin.c_str()), ";t1fine_{avg}^{REF}; t_{L}^{cor, ph} - t_{avg}^{REF,cor}; Events", nbins2d, 0,1024, nbins2d,minT,maxT);
+	      h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL[index2] = new TH2F(Form("h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL_%s",labelLR_energyBin.c_str()), ";t1fine_{L}; t_{L}^{cor, ph} - t_{avg}^{REF,cor}; Events", nbins2d, 0,1024, nbins2d, minT, maxT);
+	      h2_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR[index2] = new TH2F(Form("h2_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR_%s",labelLR_energyBin.c_str()), ";t1fine_{R}; t_{R}^{cor, ph} - t_{avg}^{REF,cor}; Events", nbins2d, 0,1024, nbins2d, minT, maxT);
+	      p1_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL[index2] = new TProfile(Form("p1_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL_%s",labelLR_energyBin.c_str()),";phase_{L};t_{L}^{cor, ph} - t_{avg}^{REF,cor}",nbinsProf,0,1024);
+	      p1_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR[index2] = new TProfile(Form("p1_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR_%s",labelLR_energyBin.c_str()),";phase_{R};t_{R}^{cor, ph} - t_{avg}^{REF,cor}",nbinsProf,0,1024);
 	    }
 	  // -- define quantities
 	  double tAve_ref_cor   = 0.5*( anEvent->timeL_ref_cor +  anEvent->timeR_ref_cor );
@@ -595,6 +908,9 @@ int main(int argc, char** argv)
 	  
 	  // --- 2. check residual dependence on phase
 	  h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL[index2] -> Fill( anEvent->t1fineL,    deltaTL_eLCor_phaseLCor);
+	  h2_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR[index2] -> Fill( anEvent->t1fineR,    deltaTR_eRCor_phaseRCor);
+          p1_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL[index2] -> Fill( anEvent->t1fineL,    deltaTL_eLCor_phaseLCor);
+          p1_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR[index2] -> Fill( anEvent->t1fineR,    deltaTR_eRCor_phaseRCor);	  
 	  h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseAveRef[index2] -> Fill( phaseRefAve ,    deltaTL_eLCor_phaseLCor);
 	} // end loop entries
     } // end loop tree
@@ -613,6 +929,8 @@ int main(int argc, char** argv)
       // 2. check residual dependence on phase  
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseAveRef[index2], plotDir);
       SaveHisto2ToCanvas(outFile, h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL[index2], plotDir);
+      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL[index2],p1_deltaT_tL_tAveRefCor_eCor_phaseCor_vs_phaseL[index2],plotDir);
+      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR[index2],p1_deltaT_tR_tAveRefCor_eCor_phaseCor_vs_phaseR[index2],plotDir);
     }
 
   int bytes = outFile -> Write();

@@ -131,7 +131,7 @@ void CMS_lumi( TPad* pad, int iPeriod, int iPosX)
 	  pad_logo->Modified();
 	  pad->cd();
 	}
-      else
+      /*else
 	{
 	  latex.SetTextFont(cmsTextFont);
 	  latex.SetTextSize(cmsTextSize*t);
@@ -144,7 +144,34 @@ void CMS_lumi( TPad* pad, int iPeriod, int iPosX)
 	      latex.SetTextSize(extraTextSize*t);
 	      latex.DrawLatex(posX_, posY_- relExtraDY*cmsTextSize*t, extraText);
 	    }
-	}
+	}*/
+      else
+{
+  // =========================================
+  // COMMON Y POSITION (same line)
+  // =========================================
+  float y = 1 - t + 0.01;
+
+  // =========================================
+  // LEFT: CMS Preliminary
+  // =========================================
+  latex.SetTextFont(cmsTextFont);
+  latex.SetTextSize(cmsTextSize * t);
+  latex.SetTextAlign(11); // left aligned
+
+  float xLeft = l + 0.02*(1 - l - r);
+  latex.DrawLatex(xLeft, y, cmsText);
+
+  // =========================================
+  // RIGHT: BTL Test Beam
+  // =========================================
+  latex.SetTextFont(extraTextFont);
+  latex.SetTextSize(extraTextFont * t);
+  latex.SetTextAlign(11); // right aligned
+
+  float xRight = l + 0.15*(1 - l - r);
+  latex.DrawLatex(xRight, y, extraText);
+}
     }
   else if( writeExtraText )
     {
