@@ -191,6 +191,7 @@ int main(int argc, char** argv)
   std::vector<unsigned short>* t1fine = 0;
   std::vector<unsigned short>* t1coarse = 0;
   std::vector<unsigned short>* tacID = 0;
+  std::vector<unsigned int>* channelID = 0;
   int nhits;
   float x, y;
   tree -> SetBranchStatus("*",0);
@@ -205,6 +206,7 @@ int main(int argc, char** argv)
   tree -> SetBranchStatus("t1fine",    1); tree -> SetBranchAddress("t1fine",   &t1fine);
   tree -> SetBranchStatus("t1coarse",    1); tree -> SetBranchAddress("t1coarse",   &t1coarse);
   tree -> SetBranchStatus("tacID",    1); tree -> SetBranchAddress("tacID",   &tacID);
+  tree -> SetBranchStatus("channelID",    1); tree -> SetBranchAddress("channelID",   &channelID);
   if ( !opts.GetOpt<std::string>("Input.sourceName").compare("TB") &&  useTrackInfo ){
     tree -> SetBranchStatus("nhits_WC", 1); tree -> SetBranchAddress("nhits_WC",  &nhits);
     tree -> SetBranchStatus("x_WC", 1);     tree -> SetBranchAddress("x_WC",          &x);
@@ -428,6 +430,9 @@ int main(int argc, char** argv)
   unsigned short tacID_R_ref = -10;  
   float qT1L_ref = -10;
   float qT1R_ref = -10;
+  unsigned int channelID_L_ref = -10;
+  unsigned int channelID_R_ref = -10;
+
 
   // - module under test info
   unsigned short qfineL[16];
@@ -446,6 +451,8 @@ int main(int argc, char** argv)
   unsigned short tacID_R[16];
   float qT1L[16];
   float qT1R[16];
+  unsigned int channelID_L[16];
+  unsigned int channelID_R[16];
 
 
   int nEntries = tree->GetEntries();
@@ -528,6 +535,9 @@ int main(int argc, char** argv)
 	qT1R[iBar]=(*qT1)[channelIdx[chR[iBar]]];
 	tacID_L[iBar]=(*tacID)[channelIdx[chL[iBar]]];
 	tacID_R[iBar]=(*tacID)[channelIdx[chR[iBar]]];
+	channelID_L[iBar]=(*channelID)[channelIdx[chL[iBar]]];
+	channelID_R[iBar]=(*channelID)[channelIdx[chR[iBar]]];
+
 	if (saveRefInfo)
 	  {
 	    qfineL_ref=(*qfine)[channelIdx[chL_ext]];
@@ -554,6 +564,8 @@ int main(int argc, char** argv)
 	    qT1R_ref=(*qT1)[channelIdx[chR_ext]];
 	    tacID_L_ref=(*tacID)[channelIdx[chL_ext]];
 	    tacID_R_ref=(*tacID)[channelIdx[chR_ext]];
+            channelID_L_ref=(*channelID)[channelIdx[chL_ext]];
+	    channelID_R_ref=(*channelID)[channelIdx[chR_ext]];
 	  }
 	}
       else
@@ -574,6 +586,8 @@ int main(int argc, char** argv)
 	  qT1R[iBar]=-10;
 	  tacID_L[iBar]=-10;
 	  tacID_R[iBar]=-10;
+	  channelID_L[iBar]=-10;
+	  channelID_R[iBar]=-10;
 	} 
     } // end loop over bars
 
@@ -668,6 +682,8 @@ int main(int argc, char** argv)
 	    anEvent.qT1R = qT1R[iBar];
 	    anEvent.tacID_L = tacID_L[iBar];
 	    anEvent.tacID_R = tacID_R[iBar];
+	    anEvent.channelID_L = channelID_L[iBar];
+	    anEvent.channelID_R = channelID_R[iBar];
 
 	    if(saveRefInfo)
 	      {
@@ -687,7 +703,8 @@ int main(int argc, char** argv)
                 anEvent.qT1R_ref = qT1R_ref;
                 anEvent.tacID_L_ref = tacID_L_ref;
                 anEvent.tacID_R_ref = tacID_R_ref;
-
+                anEvent.channelID_L_ref = channelID_L_ref;
+		anEvent.channelID_R_ref = channelID_R_ref;
 	      }
 	    if(useTrackInfo){
 	      anEvent.nhits = nhits;

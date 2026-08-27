@@ -6,8 +6,8 @@ ROOT.gErrorIgnoreLevel = ROOT.kWarning
 
 # -------------------------------------------------------
 # YOUR PATHS
-eos_path = "/eos/home-s/spalluot/MTD/TB_CERN_Sep25/Lab5015Analysis"
-outdir_base = "/eos/home-s/spalluot/www/MTD/MTDTB_CERN_Sep25/energy_intercalibration/"
+eos_path = "/eos/home-c/cgiraldi/MTD/TB_CERN_Sep25/Lab5015Analysis"
+outdir_base = "/eos/home-c/cgiraldi/www/MTD/MTDTB_CERN_Sep25/energy_intercalibration/"
 # ------------------------------------------------------- 
 
 # ------- parser -------

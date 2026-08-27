@@ -331,6 +331,7 @@ int main(int argc, char** argv)
 	  double deltaTL_AveRef = anEvent->timeL     - (0.5*(anEvent->timeL_ref + anEvent->timeR_ref));
 	  double deltaTR_AveRef = anEvent->timeR     - (0.5*(anEvent->timeL_ref + anEvent->timeR_ref));	  
 	  bool pass = PassSelection(anEvent, deltaTL, deltaTR, deltaTL_AveRef, deltaTR_AveRef, ranges, index1, anEvent->energyL, anEvent->energyR);
+
 	  if (pass==false) continue;	   
 	  accept[index1][entry] = true;
 	  int energyBinAverage = FindBin(0.5*(anEvent->energyL+anEvent->energyR),ranges["L-R"][index1])+1;
@@ -396,70 +397,6 @@ int main(int argc, char** argv)
     }
 
 
-/*
- // ====================================
-  // - 3rd LOOP -
-  //   correct ref time and store to tree
-  // ====================================
-  for(auto mapIt : trees)
-    {
-      ModuleEventWithRefClass* anEvent = new ModuleEventWithRefClass();
-      mapIt.second -> SetBranchAddress("event",&anEvent);
-      int nEntries = mapIt.second->GetEntries();
-      for(int entry = 0; entry < nEntries; ++entry)
-        {
-          if( entry%100000 == 0 ) {
-            std::cout << ">>> 3rd loop: " << mapIt.first << " reading entry " << entry << " / " << nEntries << " (" << 100.*entry/nEntries << "%)" << "\r" << std::flush;
-          }
-          mapIt.second -> GetEntry(entry);
-
-          // --- only bars in the barList specified in the config are accepted
-          if (!barSet.count(anEvent->barID)) continue;
-          int index1( (10000*int(anEvent->Vov*100.)) + (100*anEvent->vth) + anEvent->barID );
-	  if( !accept[index1][entry] ) continue;
-	  int energyBinAverage = FindBin(0.5*(anEvent->energyL+anEvent->energyR),ranges["L-R"][index1])+1;
-          double index2( (10000000*energyBinAverage+10000*int(anEvent->Vov*100.)) + (100*anEvent->vth) + anEvent->barID );
-  
-  	  if( p1_deltaT_tLRef_tAve_vs_eLRef_v2[index2] == NULL )
-            {
-              std::string labelLR_energyBin(Form("bar%02d_Vov%.2f_th%02d_energyBin%02d",anEvent->barID,anEvent->Vov,anEvent->vth,energyBinAverage));
-
-              p1_deltaT_tLRef_tAve_vs_eLRef_v2[index2] = new TProfile(Form("p1_deltaT_tLRef_tAve_vs_eLRef_v2_%s",labelLR_energyBin.c_str()),";energy_{L}^{REF};t_{L}^{REF} - t_{avg}",nbinsProf,0,1024);
-              p1_deltaT_tRRef_tAve_vs_eRRef_v2[index2] = new TProfile(Form("p1_deltaT_tRRef_tAve_vs_eRRef_v2_%s",labelLR_energyBin.c_str()),";energy_{R}^{REF};t_{R}^{REF} - t_{avg}",nbinsProf,0,1024);
-              h2_deltaT_tLRef_tAve_vs_eLRef_v2[index2] = new TH2F(Form("h2_deltaT_tLRef_tAve_vs_eLRef_v2_%s",labelLR_energyBin.c_str()), ";energy_{L};t_{L} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, 2*nbins2d,minT,maxT);
-              h2_deltaT_tRRef_tAve_vs_eRRef_v2[index2] = new TH2F(Form("h2_deltaT_tRRef_tAve_vs_eRRef_v2_%s",labelLR_energyBin.c_str()), ";energy_{R};t_{R} - t_{avg}^{REF,cor};Events", nbins2d, 0, 1024, 2*nbins2d,minT,maxT);
-	      
-	    }
-
-	  double deltaTL        = anEvent->timeL_ref - (0.5*(anEvent->timeL     + anEvent->timeR));
-          double deltaTR        = anEvent->timeR_ref - (0.5*(anEvent->timeL     + anEvent->timeR));
-
-          p1_deltaT_tLRef_tAve_vs_eLRef_v2[index2] -> Fill( anEvent->energyL_ref, deltaTL );
-          p1_deltaT_tRRef_tAve_vs_eRRef_v2[index2] -> Fill( anEvent->energyR_ref, deltaTR );
-          h2_deltaT_tLRef_tAve_vs_eLRef_v2[index2] -> Fill( anEvent->energyL_ref, deltaTL );
-          h2_deltaT_tRRef_tAve_vs_eRRef_v2[index2] -> Fill( anEvent->energyR_ref, deltaTR );
-        } // end loop over entries
-    }
-	  
-  // - draw 3rd loop plots
-  for(auto& it : p1_deltaT_tLRef_tAve_vs_eLRef_v2)
-    {
-      double index2 = it.first;
-      double minEne_L = f_eLRef[index2]->GetParameter(1) - 2 * f_eLRef[index2]->GetParameter(2);
-      double minEne_R = f_eRRef[index2]->GetParameter(1) - 2 * f_eRRef[index2]->GetParameter(2);
-      double maxEne = 600.;
-      step2File->cd();
-      //f_LAve_eLRef[index2]    = FitAndSaveProfile(step2File, p1_deltaT_tLRef_tAve_vs_eLRef[index2], plotDir);
-      //f_RAve_eRRef[index2]    = FitAndSaveProfile(step2File, p1_deltaT_tRRef_tAve_vs_eRRef[index2], plotDir);
-      f_LAve_eLRef_v2[index2]    = FitAndSaveAmplitudeWalkProfile_v2(outFile,p1_deltaT_tLRef_tAve_vs_eLRef_v2[index2],minEne_L,maxEne,1, kInvSqrt);
-      f_RAve_eRRef_v2[index2]    = FitAndSaveAmplitudeWalkProfile_v2(outFile,p1_deltaT_tRRef_tAve_vs_eRRef_v2[index2],minEne_R,maxEne,1, kInvSqrt);
-      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tLRef_tAve_vs_eLRef_v2[index2],p1_deltaT_tLRef_tAve_vs_eLRef_v2[index2],plotDir,f_LAve_eLRef_v2[index2]);
-      SaveProfileOverlayToCanvas(outFile,h2_deltaT_tRRef_tAve_vs_eRRef_v2[index2],p1_deltaT_tRRef_tAve_vs_eRRef_v2[index2],plotDir,f_RAve_eRRef_v2[index2]);
-    }
-  */ 
-
-
-
   // ====================================
   // - 3th LOOP -
   //   correct ref time and store to tree
@@ -484,11 +421,23 @@ int main(int argc, char** argv)
 	  int energyBinAverage = FindBin(0.5*(anEvent->energyL+anEvent->energyR),ranges["L-R"][index1])+1;
 	  int barForAmpWalk = usePerBarAmpWalk ? anEvent->barID : fixedAmpBar;
 	  double index2 = 10000000*energyBinAverage + 10000*int(anEvent->Vov*100.) + 100*anEvent->vth + barForAmpWalk;
+
+	  /*
+	  // --- Changed:
 	  if (!f_LAve_eLRef[index2]) {
 	    std::cout << "NULL f_LAve at index2=" << index2 << std::endl;
 	    continue;
 	  }
 	  if (!f_LAve_eLRef[index2] || !f_eLRef[index2]) continue;
+	  */
+
+	  // --- New version:
+	  if (!f_LAve_eLRef[index2] || !f_RAve_eRRef[index2] || !f_eLRef[index2] || !f_eRRef[index2])
+	  { 
+              std::cerr << "[WARNING] Missing REF correction functions for index " << index2 << std::endl;
+              continue;
+	  }
+
 	  double eLRefCor    = f_LAve_eLRef[index2] -> Eval( anEvent->energyL_ref ) - f_LAve_eLRef[index2] -> Eval( f_eLRef[index2]->GetParameter(1) );
 	  double eRRefCor    = f_RAve_eRRef[index2] -> Eval( anEvent->energyR_ref ) - f_RAve_eRRef[index2] -> Eval( f_eRRef[index2]->GetParameter(1) );
 	  anEvent->timeL_ref_cor = anEvent->timeL_ref - eLRefCor;

@@ -44,3 +44,4 @@
 
 # Python libraries
 *.pyc
+*.root

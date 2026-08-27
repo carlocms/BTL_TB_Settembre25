@@ -19,7 +19,7 @@ cms_colors = [
     "#92dadd"
 ]
 
-def plot_LO_calibration(csv_file, outdir="/eos/home-s/spalluot/www/MTD/MTDTB_CERN_Sep25/energy_intercalibration/LO_calibrations/"):
+def plot_LO_calibration(csv_file, outdir="/eos/home-c/cgiraldin/www/MTD/MTDTB_CERN_Sep25/energy_intercalibration/LO_calibrations/"):
     """
     Reads a CSV with LO calibrations per bar and generates a plot with one line per side
     """

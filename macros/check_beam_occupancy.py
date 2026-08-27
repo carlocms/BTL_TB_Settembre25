@@ -84,7 +84,7 @@ df4 = df3.Define("barD",
 )
 
 df5 = df4.Define("refVec", "return std::vector<int>(barD.size(), refBar);")
-h2 = df5.Histo2D(("h2", ";Ref bar;DUT bar", 16,0,16,16,0,16),"refVec","barD")
+h2 = df5.Histo2D(("h2", ";Ref bar;DUT bar", 16,-0.5,15.5,16,-0.5,15.5),"refVec","barD")
 c = ROOT.TCanvas("c", "", 700,600)
 ROOT.gStyle.SetOptStat(0)
 h2.Draw("COLZ")

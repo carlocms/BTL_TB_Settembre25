@@ -11,6 +11,8 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <tuple>
+#include <utility>
 
 // ROOT
 #include "TH1F.h"
@@ -25,6 +27,8 @@
 #include "TGraphErrors.h"
 #include "TStyle.h"
 #include "TPaveText.h"
+#include "TMultiGraph.h"
+#include "TLine.h"
 
 struct EntryData {
   int index;
@@ -83,4 +87,36 @@ enum FitModel
 };
 TF1* FitAndSaveAmplitudeWalkProfile_v2(TFile* outFile,TProfile* prof,double energyMin,double energyMax,bool saveFlag = 1,FitModel model = kExpDecay);
 
+
+struct T1FineRangeInfo
+{
+  unsigned short t1fineMin = 1024;
+  unsigned short t1fineMax = 0;
+
+  float qT1AtMin = -999.;
+  float qT1AtMax = -999.;
+};
+
+void UpdateT1FineMap(std::map<int,T1FineRangeInfo>& myMap,int vth,int barID,int side,unsigned short tacID,unsigned short t1fine,float qT1);
+void SaveT1FineMapToTxt(const std::map<int,T1FineRangeInfo>& myMap,const std::string& outDir);
+void UpdateT1FineMap_REF(std::map<int,T1FineRangeInfo>& myMap,int vth,int side,unsigned short tacID,unsigned short t1fine,float qT1);
+void SaveT1FineMapToTxt_REF(const std::map<int,T1FineRangeInfo>& myMap,const std::string& outDir);
+
+
+
+// ==========================================================
+// Read channel-dependent TBT offsets
+//
+// Expected text-file columns:
+//
+// barID side ith2 Vov energyBin
+// mean meanError sigma sigmaError
+//
+// Only the Gaussian mean is stored.
+// The returned offset is expressed in ns.
+// ==========================================================
+
+using TBTOffsetMap = std::map<std::pair<int,std::string>,double>;
+bool ReadTBTOffsets(const std::string& fileName,TBTOffsetMap& offsetMap);
+ 
 #endif // REFERENCECHARACTERIZATION_HELPER_H

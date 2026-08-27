@@ -83,6 +83,10 @@ public:
   float qT1R;
   unsigned short tacID_L;
   unsigned short tacID_R;
+  unsigned int channelID_L;
+  unsigned int channelID_R;
+  long long timeL_TDCcor;
+  long long timeR_TDCcor;  
   // reference bar
   float energyL_ref;
   float energyR_ref;
@@ -100,11 +104,15 @@ public:
   float qT1R_ref;
   unsigned short tacID_L_ref;
   unsigned short tacID_R_ref;  
+  unsigned int channelID_L_ref;
+  unsigned int channelID_R_ref;
+  long long timeL_TDCcor_ref;
+  long long timeR_TDCcor_ref;  
   // tracking info
   int nhits;
   float x;
   float y;
-  ClassDef(ModuleEventWithRefClass,1);
+  ClassDef(ModuleEventWithRefClass,2);
 };
 
 class ModuleEventClass : public TObject {

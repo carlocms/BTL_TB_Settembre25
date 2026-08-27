@@ -1,6 +1,15 @@
 #include "interface/referenceCharacterization_helper.h"
 #include "macros/CMS_lumi.h"
 
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+
 SigmaResult ilTriangoloNo(float sigma12, float sigma23, float sigma13, float sigmaCorr) {
   SigmaResult res;
   res.sRef = sqrt(0.5 * (sigma12*sigma12 + sigma13*sigma13 - sigma23*sigma23 - sigmaCorr*sigmaCorr));
@@ -53,9 +62,14 @@ void SaveHistoToCanvas(TFile* outFile, TH1F* histo, const std::string& plotdirec
   outFile->cd();
   AutoRangeRMS(histo);
   TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 600, 500);
+  double ymax = histo->GetMaximum();
+  histo->SetMaximum(1.20 * ymax);
   histo->Draw();
   DrawHeaderLabel(histo->GetName());  
   histo->Write();
+  CMS_lumi(c,0,11);  
+  c->Modified();
+  c->Update();
   c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
   delete c;
 }
@@ -161,8 +175,33 @@ TF1* FitAndSaveHisto(TFile* outFile, TH1F* histo, const std::string& plotdirecto
   TF1* f = new TF1(Form("f_%s_%s", histo->GetName(), funcName), funcExpr, xmin, xmax);
   f->SetParameters(histo->GetMaximum(), peakX, 20);
   histo->Fit(f, "QRS");
+  double ymax = histo->GetMaximum();
+  histo->SetMaximum(1.2 * ymax);
   histo->Draw();
+
+  if (fitType == kGaussian)
+  {
+    TLegend* leg = new TLegend(0.48,0.63,0.78,0.87);
+    leg->SetBorderSize(0);
+    leg->SetFillStyle(0);
+    leg->SetTextFont(42);
+    leg->SetTextSize(0.030);
+    leg->AddEntry(f,"Gaussian fit","");
+
+    leg->AddEntry((TObject*)0,Form("#mu = %.4f #pm %.4f",f->GetParameter(1),f->GetParError(1)),"");
+    leg->AddEntry((TObject*)0,Form("#sigma = %.4f #pm %.4f",f->GetParameter(2),f->GetParError(2)),"");
+    leg->AddEntry((TObject*)0,Form("Entries = %.0f",histo->GetEntries()),"");
+    //leg->AddEntry((TObject*)0,Form("Mean = %.4f #pm %.3f",histo->GetMean(),histo->GetMeanError()),"");
+    //leg->AddEntry((TObject*)0,Form("Std Dev = %.4f #pm %.3f",histo->GetStdDev(),histo->GetStdDevError()),"");
+    //leg->AddEntry((TObject*)0,Form("#chi^{2}/NDF = %.1f / %d = %.2f",f->GetChisquare(),f->GetNDF(),f->GetNDF()>0 ? f->GetChisquare()/f->GetNDF() : 0.),"");
+    leg->Draw();
+}  
+
   DrawHeaderLabel(histo->GetName());
+    CMS_lumi(c,0,11);
+    c->Modified();
+    c->Update();
+
   c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
   if (saveFlag == 1) {
     outFile->cd();
@@ -319,7 +358,7 @@ void DrawHeaderLabel(const std::string& objName)
   latex.SetTextAlign(22);     
   latex.SetTextSize(0.040);
   latex.SetTextColor(kRed+1);
-  latex.DrawLatex(0.50,0.88,Form("Bar %s | V_{OV} = %s V | th = %s ADC",bar.c_str(),vov.c_str(),th.c_str()));
+  latex.DrawLatex(0.50,0.88,Form("Bar %s | V_{OV} = %s V | th = %s DAC",bar.c_str(),vov.c_str(),th.c_str()));
 }
 
 
@@ -341,7 +380,7 @@ void SaveProfileOverlayToCanvas(
         return;
     }
 
-    TCanvas* c = new TCanvas(Form("c_overlay_%s", histo2->GetName()),histo2->GetName(),1280,720);
+    TCanvas* c = new TCanvas(Form("c_overlay_%s", histo2->GetName()),histo2->GetName(),1100,700);
     c->SetGridx();
     c->SetGridy();
 
@@ -554,6 +593,7 @@ TF1* FitAndSaveAmplitudeWalkProfile(
   // =====================================================
   double fitXMin = *std::min_element(vxClean.begin(),vxClean.end());
   double fitXMax = *std::max_element(vxClean.begin(),vxClean.end());
+  //double fitXMax = 500; per test per amplitude walk vs position
   gStyle->SetOptFit(0);
   gStyle->SetOptStat(0);
   
@@ -573,11 +613,6 @@ TF1* FitAndSaveAmplitudeWalkProfile(
   grClean->SetMarkerSize(1.2);
   grClean->SetMarkerColor(kRed);
   grClean->SetLineColor(kRed);
-
-  //grReject->SetMarkerStyle(20);
-  //grReject->SetMarkerSize(1.0);
-  //grReject->SetMarkerColor(kGray+2);
-  //grReject->SetLineColor(kGray+2);
 
   fFinal->SetLineColor(kBlue+1);
   fFinal->SetLineWidth(3);
@@ -603,108 +638,78 @@ TF1* FitAndSaveAmplitudeWalkProfile(
   // =====================================================
   // Draw
   // =====================================================
-  TCanvas* c = new TCanvas(Form("c_%s",prof->GetName()),prof->GetName(),1280,720);
+  TCanvas* c = new TCanvas(Form("c_%s",prof->GetName()),prof->GetName(),1000,700);
 
-  //c->SetGridx();
-  //c->SetGridy();
+  c->SetTickx(1);      
+  c->SetTicky(1);
 
   TH1F* frame =c->DrawFrame(xminProfile,ymin-margin,xmaxProfile,ymax+margin);
   frame->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
   frame->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
-
-  // ------------------------------------
-  // Full original profile
-  // ------------------------------------
+  
   prof->Draw("PE SAME");
-
-  // ------------------------------------
-  // Rejected points
-  // ------------------------------------
   //if (grReject->GetN() > 0) grReject->Draw("P SAME");
-
-  // ------------------------------------
-  // Points used in fit
-  // ------------------------------------
-  grClean->Draw("P SAME");
- 
-  // ------------------------------------
-  // Final fit
-  // ------------------------------------
+  grClean->Draw("P SAME"); 
   fFinal->Draw("SAME");
   DrawHeaderLabel(prof->GetName());
-/*
+
+
   // =====================================================
-  // Legend
+  // Fit quality
   // =====================================================
-  double chi2 = fFinal->GetChisquare();
-  int    ndf  = fFinal->GetNDF();
 
-  TLegend* leg =new TLegend(0.50,0.6,0.8,0.85);
-  leg->SetBorderSize(1);
-  leg->SetFillStyle(1001);
-  leg->AddEntry(prof,"Original TProfile","p");
-  leg->AddEntry(grClean,"Points used in fit","p");
-  //if (grReject->GetN() > 0) leg->AddEntry(grReject,"Rejected points","p");
-  leg->AddEntry(fFinal,Form("pol%d fit",polOrder),"l");
-
-  for(int ipar = 0; ipar < fFinal->GetNpar(); ++ipar)
-  {
-  leg->AddEntry((TObject*)0,Form("p%d = %.4g #pm %.2g",ipar, fFinal->GetParameter(ipar),fFinal->GetParError(ipar)),"");
-  }
-
-  leg->AddEntry((TObject*)0,Form("#chi^{2}/ndf = %.1f / %d",chi2,ndf),"");
-  leg->Draw();
-*/
+  const double chi2 = fFinal->GetChisquare();
+  const int ndf = fFinal->GetNDF();
+  const double chi2ndf =(ndf > 0) ? chi2/static_cast<double>(ndf) :0.;
 
   // =====================================================
   // Legend
   // =====================================================
-  TLegend* leg = new TLegend(0.52, 0.7, 0.88, 0.85);
-  leg->SetBorderSize(0);
-  leg->SetFillStyle(0);      // transparent
-  leg->SetTextFont(42);
-  leg->SetTextSize(0.030);
 
-  leg->AddEntry(prof,   "TProfile (all bins)", "p");
-  leg->AddEntry(grClean, "Used in fit",        "p");
-  leg->AddEntry(fFinal,  Form("Fit: pol %d", polOrder), "l");
-
-  leg->Draw();
-
-  double chi2 = fFinal->GetChisquare();
-  int    ndf  = fFinal->GetNDF();
-  double chi2ndf = (ndf > 0) ? chi2 / ndf : 0.0;
+  TLegend* leg = new TLegend(0.45,0.60,0.82,0.84);
  
-  // --- compact box (top-right, but not overlapping legend)
-  TPaveText* pt = new TPaveText(0.52, 0.48, 0.88, 0.63,"NDC");//,"NDC"
-  pt->SetBorderSize(0);
-  pt->SetFillColor(0);
-  pt->SetFillStyle(0);       // transparent
-  pt->SetTextFont(42);
-  pt->SetTextSize(0.028);
-  pt->SetTextAlign(12);
+  leg->SetBorderSize(0);
+  leg->SetFillStyle(0);
+  leg->SetTextFont(42);
+  leg->SetTextSize(0.028);
 
-  // Header
-  //pt->AddText("Fit summary");
-
-  // Parameters (clean formatting)
-  for (int i = 0; i < fFinal->GetNpar(); ++i)
+  // Data entries
+  leg->AddEntry(prof,"TProfile (all bins)","p");
+  leg->AddEntry(grClean,"Used in fit","p");
+ 
+  // =====================================================
+  // Fit entry
+  // =====================================================
+ 
+  if(polOrder == 1 && fFinal->GetNpar() >= 2)
   {
-    pt->AddText(Form("p_{%d} = %.4g #pm %.2g",
-                     i,
-                     fFinal->GetParameter(i),
-                     fFinal->GetParError(i)));
-  }
+    const double p0 = fFinal->GetParameter(0);
+    const double p1 = fFinal->GetParameter(1);
+    
+    //leg->AddEntry(fFinal,Form("Fit: pol1  (p_{1} = %.4g #pm %.2g, p_{0} = %.4g #pm %.2g)",fFinal->GetParameter(1),fFinal->GetParError(1),fFinal->GetParameter(0),fFinal->GetParError(0)),"");
 
-  //pt->AddText(" ");
+    leg->AddEntry(fFinal, "Fit: pol1", "");
+    leg->AddEntry((TObject*)0,Form("p_{1} = %.4g #pm %.2g",fFinal->GetParameter(1),fFinal->GetParError(1)),"");
+    leg->AddEntry((TObject*)0,Form("p_{0} = %.4g #pm %.2g",fFinal->GetParameter(0),fFinal->GetParError(0)),"");
 
-  // Chi2 block (highlighted structure)
-  pt->AddText(Form("#chi^{2} / ndf = %.2f / %d  = %.2f",
-                  chi2,
-                  ndf,
-                  chi2ndf));
+}
+else
+{
+  /*
+   * Generic fallback for polynomial orders different
+   * from one.
+   */
+  leg->AddEntry( fFinal, Form( "Fit: pol%d",polOrder),"l");
+}
 
-  pt->Draw();
+// =====================================================
+// Chi2/NDF entry
+//
+// A null object is used because this is text only.
+// =====================================================
+
+leg->AddEntry(static_cast<TObject*>(nullptr),Form("#chi^{2}/ndf = %.2f/%d = %.2f",chi2,ndf, chi2ndf),"");
+leg->Draw();
 
   CMS_lumi(c,0,11);
   c->Modified();
@@ -732,7 +737,7 @@ TF1* FitAndSaveAmplitudeWalkProfile(
 
   return fFinal;
 }
-
+//============================================================================
 
 
 TF1* FitAndSaveAmplitudeWalkProfile_v2(
@@ -885,4 +890,309 @@ f->SetParLimits(1,1e-5,1.);
   delete gr;
 
   return f;
+}
+
+
+
+void UpdateT1FineMap(
+    std::map<int,T1FineRangeInfo>& myMap,
+    int vth,
+    int barID,
+    int side,
+    unsigned short tacID,
+    unsigned short t1fine,
+    float qT1
+)
+{
+  int key = 10000*vth + 100*barID + 10*side + tacID;
+
+  auto& info = myMap[key];
+
+  if(t1fine < info.t1fineMin)
+  {
+    info.t1fineMin = t1fine;
+    info.qT1AtMin  = qT1;
+  }
+
+  if(t1fine > info.t1fineMax)
+  {
+    info.t1fineMax = t1fine;
+    info.qT1AtMax  = qT1;
+  }
+}
+
+
+
+
+void SaveT1FineMapToTxt(
+    const std::map<int,T1FineRangeInfo>& myMap,
+    const std::string& outDir
+)
+{
+  std::map<int,std::ofstream> files;
+
+  for(const auto& it : myMap)
+  {
+    int key = it.first;
+
+    int vth   = key / 10000;
+    int barID = (key % 10000) / 100;
+    int side  = (key % 100) / 10;
+    int tacID = key % 10;
+
+    if(files.find(vth) == files.end())
+    {
+      std::string fileName =
+        Form("%s/DUT_t1fine_ranges_th%02d.txt",
+             outDir.c_str(),
+             vth);
+
+      files[vth].open(fileName);
+
+      files[vth]
+        << "# bar\t"
+        << "side\t"
+        << "tacID\t"
+        << "t1fineMin\t"
+        << "t1fineMax\t"
+        << "qT1AtMin\t"
+        << "qT1AtMax\n";
+    }
+
+    const auto& info = it.second;
+
+    files[vth]
+      << barID << "\t"
+      << (side==0 ? "L" : "R") << "\t"
+      << tacID << "\t"
+      << info.t1fineMin << "\t"
+      << info.t1fineMax << "\t"
+      << info.qT1AtMin << "\t"
+      << info.qT1AtMax
+      << "\n";
+  }
+}
+
+
+
+
+void UpdateT1FineMap_REF(
+    std::map<int,T1FineRangeInfo>& myMap,
+    int vth,
+    int side,
+    unsigned short tacID,
+    unsigned short t1fine,
+    float qT1
+)
+{
+  int key = 1000*vth + 10*side + tacID;
+
+  auto& info = myMap[key];
+
+  if(t1fine < info.t1fineMin)
+  {
+    info.t1fineMin = t1fine;
+    info.qT1AtMin  = qT1;
+  }
+
+  if(t1fine > info.t1fineMax)
+  {
+    info.t1fineMax = t1fine;
+    info.qT1AtMax  = qT1;
+  }
+}
+
+
+
+
+void SaveT1FineMapToTxt_REF(const std::map<int,T1FineRangeInfo>& myMap,const std::string& outDir)
+{
+  std::map<int,std::ofstream> files;
+
+  for(const auto& it : myMap)
+  {
+    int key = it.first;
+
+    int vth   = key / 1000;
+    int side  = (key % 1000) / 10;
+    int tacID = key % 10;
+
+    if(files.find(vth) == files.end())
+    {
+      std::string fileName = Form("%s/REF_t1fine_ranges_th%02d.txt",outDir.c_str(),vth);
+
+      files[vth].open(fileName);
+
+      files[vth]
+        << "# side\t"
+        << "tacID\t"
+        << "t1fineMin\t"
+        << "t1fineMax\t"
+        << "qT1AtMin\t"
+        << "qT1AtMax\n";
+    }
+
+    const auto& info = it.second;
+
+    files[vth]
+      << (side==0 ? "L" : "R") << "\t"
+      << tacID << "\t"
+      << info.t1fineMin << "\t"
+      << info.t1fineMax << "\t"
+      << info.qT1AtMin << "\t"
+      << info.qT1AtMax
+      << "\n";
+  }
+}
+
+
+
+
+
+
+
+
+bool ReadTBTOffsets(
+    const std::string& fileName,
+    TBTOffsetMap& offsetMap)
+{
+  offsetMap.clear();
+
+  std::ifstream inputFile(fileName);
+
+  if(!inputFile.is_open())
+  {
+    std::cerr
+      << "[ReadTBTOffsets] Cannot open TBT offset file: "
+      << fileName
+      << std::endl;
+
+    return false;
+  }
+
+  std::string line;
+  int lineNumber = 0;
+
+  while(std::getline(inputFile,line))
+  {
+    ++lineNumber;
+
+    // Skip empty lines
+    if(line.empty())
+      continue;
+
+    // Skip comment/header lines
+    if(line.front() == '#')
+      continue;
+
+    std::istringstream stream(line);
+
+    int barID = -1;
+    std::string side;
+
+    /*
+     * These quantities are retained in the calibration file
+     * but are not currently needed by the analysis.
+     */
+    int ith2 = -1;
+    double Vov = 0.;
+    int energyBin = -1;
+
+    double mean = 0.;
+    double meanError = 0.;
+    double sigma = 0.;
+    double sigmaError = 0.;
+
+    if(!(stream
+         >> barID
+         >> side
+         >> ith2
+         >> Vov
+         >> energyBin
+         >> mean
+         >> meanError
+         >> sigma
+         >> sigmaError))
+    {
+      std::cerr
+        << "[ReadTBTOffsets] Invalid line "
+        << lineNumber
+        << ": "
+        << line
+        << std::endl;
+
+      continue;
+    }
+
+    if(barID < 0 || barID > 15)
+    {
+      std::cerr
+        << "[ReadTBTOffsets] Invalid bar ID at line "
+        << lineNumber
+        << ": "
+        << barID
+        << std::endl;
+
+      continue;
+    }
+
+    if(side != "L" && side != "R")
+    {
+      std::cerr
+        << "[ReadTBTOffsets] Invalid side at line "
+        << lineNumber
+        << ": "
+        << side
+        << std::endl;
+
+      continue;
+    }
+
+    if(!std::isfinite(mean))
+    {
+      std::cerr
+        << "[ReadTBTOffsets] Non-finite Gaussian mean at line "
+        << lineNumber
+        << std::endl;
+
+      continue;
+    }
+
+    const std::pair<int,std::string> key =
+      std::make_pair(barID,side);
+
+    if(offsetMap.count(key))
+    {
+      std::cerr
+        << "[ReadTBTOffsets] Duplicate entry for bar "
+        << barID
+        << ", side "
+        << side
+        << ". The latest value will be used."
+        << std::endl;
+    }
+
+    offsetMap[key] = mean;
+  }
+
+  inputFile.close();
+
+  if(offsetMap.empty())
+  {
+    std::cerr
+      << "[ReadTBTOffsets] No valid offsets found in: "
+      << fileName
+      << std::endl;
+
+    return false;
+  }
+
+  std::cout
+    << "[ReadTBTOffsets] Loaded "
+    << offsetMap.size()
+    << " TBT offsets from: "
+    << fileName
+    << std::endl;
+
+  return true;
 }
