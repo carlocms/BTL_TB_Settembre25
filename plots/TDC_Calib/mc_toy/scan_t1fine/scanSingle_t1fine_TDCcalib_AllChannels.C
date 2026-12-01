@@ -266,7 +266,7 @@ namespace TDCScanByT1fine
         {
             const bool isTransition = static_cast<int>(result.Tcoarse[i+1]) != static_cast<int>(result.Tcoarse[i]); // flag se c'è stato passaggio di Tcoarse 
             const double dtBase = result.timeBasePs[i+1] - result.timeBasePs[i];   // Delta Time Base tra tempi consecutivi
-            const double dtCorrected = result.timeCorrectedPs[i+1] - result.timeCorrectedPs[i] //Delta Time Corr tra tempi consecutivi
+            const double dtCorrected = result.timeCorrectedPs[i+1] - result.timeCorrectedPs[i]; //Delta Time Corr tra tempi consecutivi
 	    const double dqBase = result.qT1UnwrappedBase[i+1] - result.qT1UnwrappedBase[i];
             const double dqCorrected=result.qT1UnwrappedCorrected[i+1]-result.qT1UnwrappedCorrected[i];
 

@@ -77,7 +77,9 @@ void SortPlotsByQuantity(const std::string& plotDir);
 
 //--------------
 void DrawHeaderLabel(const std::string& objName);
-void SaveProfileOverlayToCanvas(TFile* outFile,TH2* histo2,TProfile* prof,const std::string& plotdirectory,TF1* fit = nullptr,int saveFlag = 1);
+//void SaveProfileOverlayToCanvas(TFile* outFile,TH2* histo2,TProfile* prof,const std::string& plotdirectory,TF1* fit = nullptr,int saveFlag = 1);
+void SaveProfileOverlayToCanvas(TFile* outFile,TH2* histo2,TProfile* prof,const std::string& plotdirectory,TF1* fit = nullptr, int saveFlag = 1,bool setXRangeRMS = false,double nRMSX = 5.);
+    
 TF1* FitAndSaveAmplitudeWalkProfile(TFile* outFile,TProfile* prof,const std::string& plotdirectory,double energyMin,int polOrder = 2,int minEntriesPerBin = 20,double outlierNSigma = 3.,int saveFlag = 1);
 
 enum FitModel
@@ -118,5 +120,127 @@ void SaveT1FineMapToTxt_REF(const std::map<int,T1FineRangeInfo>& myMap,const std
 
 using TBTOffsetMap = std::map<std::pair<int,std::string>,double>;
 bool ReadTBTOffsets(const std::string& fileName,TBTOffsetMap& offsetMap);
- 
+
+
+
+// ==========================================================
+// Slope-vs-energy lookup calibration
+//
+// Input payload produced by fitSlopeLookupProfiles.C
+//
+// Model:
+//   S(E) = p0 + p1 * E
+//
+// S in microA/ns
+// E in ADC
+//
+// Map key:
+//   barID, side, ith2, Vov*100, energyBin
+// ==========================================================
+
+struct SlopeLookupParameters
+{
+  int nPoints = 0;
+
+  double fitEmin = 0.;
+  double fitEmax = 0.;
+
+  double p0 = 0.;
+  double p0Error = 0.;
+
+  double p1 = 0.;
+  double p1Error = 0.;
+
+  double chi2 = 0.;
+  double ndf = 0.;
+  double chi2ndf = 0.;
+};
+
+
+using SlopeLookupKey =
+  std::tuple<int,std::string,int,int,int>;
+
+// key:
+// barID, side, ith2, Vov*100, energyBin
+using SlopeLookupMap =
+  std::map<SlopeLookupKey,SlopeLookupParameters>;
+
+
+bool ReadSlopeLookupParameters(
+    const std::string& fileName,
+    SlopeLookupMap& slopeLookupMap
+);
+
+
+bool GetSlopeLookupParameters(
+    const SlopeLookupMap& slopeLookupMap,
+    int barID,
+    const std::string& side,
+    int ith2,
+    double Vov,
+    int energyBin,
+    SlopeLookupParameters& parameters
+);
+
+// ==========================================================
+// Mean refined AWC coefficients
+//
+// Key:
+//   (ith2, Vov*100, energyBin)
+//
+// The input payload contains one refined AWC per channel.
+// Means are computed only using selectedBars.
+// ==========================================================
+
+struct RefinedAWCMeanInfo
+{
+  int nAll = 0;
+  int nL = 0;
+  int nR = 0;
+
+  double meanAll = 0.;
+  double meanL = 0.;
+  double meanR = 0.;
+};
+
+using RefinedAWCMeanKey =
+  std::tuple<int,int,int>;
+
+using RefinedAWCMeanMap =
+  std::map<RefinedAWCMeanKey,RefinedAWCMeanInfo>;
+
+
+bool ReadRefinedAWCMeanPayload(
+    const std::string& fileName,
+    const std::vector<int>& selectedBars,
+    RefinedAWCMeanMap& meanMap);
+
+
+bool GetRefinedAWCMeanInfo(
+    const RefinedAWCMeanMap& meanMap,
+    const int ith2,
+    const double Vov,
+    const int energyBin,
+    RefinedAWCMeanInfo& info);
+
+
+//metodo complicato:
+//TF1* FitAndSaveAmplitudeWalkProfile_WhiteEnergy(TFile* outFile,TProfile* prof,const std::string& plotdirectory,double energyMin,int minEntriesPerBin = 20,double outlierNSigma = 3.,int saveFlag = 1);
+
+//TF1* FitAndSaveAmplitudeWalkProfile_WhiteEnergySeeded(TFile* outFile,TProfile* prof,const std::string& plotdirectory,double energyMin,double aSeed,double bSeed,int minEntriesPerBin = 20,double outlierNSigma = 3.,int saveFlag = 1);
+
+
+//TF1* FitAndSaveAmplitudeWalkProfile_WhiteEnergySeededScaled(TFile* outFile,TProfile* prof,const std::string& plotdirectory,double energyMin,double aSeed,double bSeed,int minEntriesPerBin = 20,double outlierNSigma = 3.,int saveFlag = 1);
+
+TF1* FitAndSaveAmplitudeWalkProfile_White4ParSeeded(
+    TFile* outFile,
+    TProfile* prof,
+    const std::string& plotdirectory,
+    double energyMin,
+    double aSeed,
+    double bSeed,
+    int minEntriesPerBin = 20,
+    double outlierNSigma = 3.,
+    int saveFlag = 1
+);
 #endif // REFERENCECHARACTERIZATION_HELPER_H

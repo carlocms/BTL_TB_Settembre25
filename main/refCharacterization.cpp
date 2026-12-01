@@ -170,6 +170,10 @@ int main(int argc, char** argv)
   std::map<double,TF1*> f_RAve_eRRef_v2;
   */
 
+  // - REF time resolution from L-R difference
+std::map<double,TH1F*> h1_deltaT_tLRef_tRRef_cor;
+std::map<double,TF1*>  f_deltaT_tLRef_tRRef_cor;
+
   // - other maps
   std::map<std::string, std::map<int, std::vector<float>*> > ranges; //ranges[LRlabel][index]
   std::map<std::string, std::map<int, std::vector<float>*> > narrow_ranges; //ranges[LRlabel][index]
@@ -442,12 +446,94 @@ int main(int argc, char** argv)
 	  double eRRefCor    = f_RAve_eRRef[index2] -> Eval( anEvent->energyR_ref ) - f_RAve_eRRef[index2] -> Eval( f_eRRef[index2]->GetParameter(1) );
 	  anEvent->timeL_ref_cor = anEvent->timeL_ref - eLRefCor;
 	  anEvent->timeR_ref_cor = anEvent->timeR_ref - eRRefCor;
+	  
+
+	  // ---------------------------------------------------------
+// REF time resolution from corrected L-R time difference
+// Use only the DUT bar selected for REF characterization,
+// in order to restrict the impact region along the REF bar.
+// ---------------------------------------------------------
+if (anEvent->barID == fixedAmpBar)
+{
+  if (h1_deltaT_tLRef_tRRef_cor[index2] == nullptr)
+  {
+    std::string label(
+      Form("bar%02d_Vov%.2f_th%02d_energyBin%02d",
+           anEvent->barID,
+           anEvent->Vov,
+           anEvent->vth,
+           energyBinAverage)
+    );
+
+    h1_deltaT_tLRef_tRRef_cor[index2] =
+      new TH1F(
+        Form("h1_deltaT_tLRef_tRRef_cor_%s", label.c_str()),
+        ";t_{L}^{REF,corr} - t_{R}^{REF,corr} [ps];Events",
+        nbins,
+        -1000.,
+        1000.
+      );
+  }
+
+  double deltaTLR_ref_cor =
+      anEvent->timeL_ref_cor - anEvent->timeR_ref_cor;
+
+  h1_deltaT_tLRef_tRRef_cor[index2]->Fill(deltaTLR_ref_cor);
+}
+	  
+	  
+	  
 	  outTree->Fill();
 	}
       outFile->cd();
       outTree->Write();
       tree->ResetBranchAddresses();
     }
+
+
+// ====================================
+// - REF TIME RESOLUTION FROM L-R
+// ====================================
+for (auto& it : h1_deltaT_tLRef_tRRef_cor)
+{
+  double index2 = it.first;
+
+  outFile->cd();
+
+  f_deltaT_tLRef_tRRef_cor[index2] =
+      FitAndSaveHisto(
+        outFile,
+        h1_deltaT_tLRef_tRRef_cor[index2],
+        plotDir
+      );
+
+  if (f_deltaT_tLRef_tRRef_cor[index2])
+  {
+    double sigmaLR =
+        f_deltaT_tLRef_tRRef_cor[index2]->GetParameter(2);
+
+    double sigmaLR_err =
+        f_deltaT_tLRef_tRRef_cor[index2]->GetParError(2);
+
+    double sigmaRef =
+        0.5 * sigmaLR;
+
+    double sigmaRef_err =
+        0.5 * sigmaLR_err;
+
+    std::cout
+      << "\n[REF TIME RESOLUTION]"
+      << "\n sigma(REF L-R) = "
+      << sigmaLR << " +/- " << sigmaLR_err << " ps"
+      << "\n sigma(REF average) = "
+      << sigmaRef << " +/- " << sigmaRef_err << " ps"
+      << std::endl;
+  }
+}
+
+
+
+
   outFile->cd();
   rangeTree->Write();
   outFile->Close();

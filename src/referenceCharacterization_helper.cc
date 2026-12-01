@@ -1,6 +1,10 @@
 #include "interface/referenceCharacterization_helper.h"
 #include "macros/CMS_lumi.h"
 
+#include "TFitResult.h"
+#include "TFitResultPtr.h"
+#include "TMatrixDSym.h"
+#include <TPaveStats.h>
 
 #include <algorithm>
 #include <cmath>
@@ -365,6 +369,7 @@ void DrawHeaderLabel(const std::string& objName)
 
 // ============= TProfile and TH2F in a same canvas =============
 //========================================================================
+/*
 void SaveProfileOverlayToCanvas(
     TFile* outFile,
     TH2* histo2,
@@ -372,6 +377,19 @@ void SaveProfileOverlayToCanvas(
     const std::string& plotdirectory,
     TF1* fit,
     int saveFlag
+)
+*/
+
+/* é buona solo test con quella dopo
+void SaveProfileOverlayToCanvas(
+    TFile* outFile,
+    TH2* histo2,
+    TProfile* prof,
+    const std::string& plotdirectory,
+    TF1* fit,
+    int saveFlag,
+    bool setXRangeRMS,
+    double nRMSX
 )
 {
     if (!histo2 || !prof)
@@ -387,7 +405,45 @@ void SaveProfileOverlayToCanvas(
     double meanY = histo2->GetMean(2);
     double rmsY  = histo2->GetRMS(2);
     histo2->GetYaxis()->SetRangeUser(meanY - 5.*rmsY,meanY + 5.*rmsY);
-    
+ 
+    // Optional restriction of the displayed X range
+// to meanX +/- nRMSX * RMSX
+if(setXRangeRMS)
+{
+    const double meanX = histo2->GetMean(1);
+    const double rmsX  = histo2->GetRMS(1);
+
+    if(std::isfinite(meanX) &&
+       std::isfinite(rmsX) &&
+       rmsX > 0.)
+    {
+        const double bookedXMin =
+            histo2->GetXaxis()->GetXmin();
+
+        const double bookedXMax =
+            histo2->GetXaxis()->GetXmax();
+
+        const double displayXMin =
+            std::max(
+                bookedXMin,
+                meanX - nRMSX*rmsX
+            );
+
+        const double displayXMax =
+            std::min(
+                bookedXMax,
+                meanX + nRMSX*rmsX
+            );
+
+        histo2->GetXaxis()->SetRangeUser(
+            displayXMin,
+            displayXMax
+        );
+    }
+}
+
+
+
     histo2->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
     histo2->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
     histo2->GetXaxis()->SetTitleSize(0.060);
@@ -412,16 +468,16 @@ void SaveProfileOverlayToCanvas(
     }
 
     DrawHeaderLabel(histo2->GetName());
-/*
-    TLegend* leg = new TLegend(0.15,0.75,0.40,0.88);
-    leg->SetBorderSize(0);
-    leg->SetFillStyle(0);
-    leg->AddEntry(prof,"TProfile","pl");
 
-    if (fit) leg->AddEntry(fit,"Fit","l");
+    //TLegend* leg = new TLegend(0.15,0.75,0.40,0.88);
+    //leg->SetBorderSize(0);
+    //leg->SetFillStyle(0);
+    //leg->AddEntry(prof,"TProfile","pl");
 
-    leg->Draw();
-*/
+    //if (fit) leg->AddEntry(fit,"Fit","l");
+
+    //leg->Draw();
+
     CMS_lumi(c,0,11);
     c->Modified();
     c->Update();    
@@ -439,6 +495,166 @@ void SaveProfileOverlayToCanvas(
     //delete leg;
     delete c;
 }
+
+
+
+*/
+
+
+void SaveProfileOverlayToCanvas(
+    TFile* outFile,
+    TH2* histo2,
+    TProfile* prof,
+    const std::string& plotdirectory,
+    TF1* fit,
+    int saveFlag,
+    bool setXRangeRMS,
+    double nRMSX
+)
+{
+    if (!histo2 || !prof)
+    {
+        std::cerr << "[SKIP] Null pointer" << std::endl;
+        return;
+    }
+
+    TCanvas* c = new TCanvas(Form("c_overlay_%s",histo2->GetName()),histo2->GetName(),1100,700);
+
+    c->SetGridx();
+    c->SetGridy();
+
+    double meanY = histo2->GetMean(2);
+    double rmsY  = histo2->GetRMS(2);
+
+    histo2->GetYaxis()->SetRangeUser(meanY-5.*rmsY,meanY+5.*rmsY);
+
+    // Optional restriction of the displayed X range to meanX +/- nRMSX * RMSX
+    if(setXRangeRMS)
+    {
+        const double meanX = histo2->GetMean(1);
+        const double rmsX  = histo2->GetRMS(1);
+
+        if(std::isfinite(meanX) && std::isfinite(rmsX) && rmsX > 0.)
+        {
+            const double bookedXMin = histo2->GetXaxis()->GetXmin();
+            const double bookedXMax = histo2->GetXaxis()->GetXmax();
+
+            const double displayXMin = std::max(bookedXMin,meanX-nRMSX*rmsX);
+            const double displayXMax = std::min(bookedXMax,meanX+nRMSX*rmsX);
+
+            histo2->GetXaxis()->SetRangeUser(displayXMin,displayXMax);
+        }
+    }
+
+    histo2->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
+    histo2->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
+
+    histo2->GetXaxis()->SetTitleSize(0.060);
+    histo2->GetYaxis()->SetTitleSize(0.060);
+    histo2->GetXaxis()->SetLabelSize(0.050);
+    histo2->GetYaxis()->SetLabelSize(0.050);
+    histo2->GetYaxis()->SetTitleOffset(1.15);
+
+    // Save current ROOT style options
+    const int oldOptFit  = gStyle->GetOptFit();
+    const int oldOptStat = gStyle->GetOptStat();
+
+    // Show fit parameters, errors, chi2/ndf and probability
+    gStyle->SetOptFit(1111);
+    gStyle->SetOptStat(0);
+
+    histo2->Draw("COLZ");
+
+    prof->SetMarkerStyle(20);
+    prof->SetMarkerSize(0.9);
+    prof->SetMarkerColor(kBlack);
+    prof->SetLineColor(kBlack);
+    prof->SetStats(kTRUE);
+
+    // ROOT generates the fit box only if the TF1 is associated with the profile
+    bool fitAlreadyAttached = false;
+
+    if(fit)
+    {
+        fitAlreadyAttached = (prof->GetListOfFunctions()->FindObject(fit) != nullptr);
+
+        if(!fitAlreadyAttached)
+            prof->GetListOfFunctions()->Add(fit);
+
+        fit->SetLineColor(kRed+1);
+        fit->SetLineWidth(3);
+    }
+
+    prof->Draw("same");
+
+    if(fit)
+        fit->Draw("same");
+
+    DrawHeaderLabel(histo2->GetName());
+
+    CMS_lumi(c,0,11);
+
+    // Force creation of the ROOT statistics/fit box
+    c->Modified();
+    c->Update();
+
+    if(fit)
+    {
+        TPaveStats* stats = dynamic_cast<TPaveStats*>(prof->GetListOfFunctions()->FindObject("stats"));
+
+        if(stats)
+        {
+            stats->SetX1NDC(0.60);
+            stats->SetX2NDC(0.88);
+            stats->SetY1NDC(0.62);
+            stats->SetY2NDC(0.88);
+
+            stats->SetTextFont(42);
+            stats->SetTextSize(0.030);
+            stats->SetBorderSize(1);
+            stats->SetFillColor(0);
+
+            stats->Draw();
+        }
+    }
+
+    c->Modified();
+    c->Update();
+
+    c->SaveAs(Form("%s/%s.png",plotdirectory.c_str(),c->GetName()));
+
+    if(saveFlag)
+    {
+        outFile->cd();
+
+        histo2->Write();
+        prof->Write();
+
+        if(fit)
+            fit->Write();
+    }
+
+    // Remove the temporary association to avoid modifying the profile permanently
+    if(fit && !fitAlreadyAttached)
+        prof->GetListOfFunctions()->Remove(fit);
+
+    // Restore previous ROOT style
+    gStyle->SetOptFit(oldOptFit);
+    gStyle->SetOptStat(oldOptStat);
+
+    delete c;
+}
+
+
+
+
+
+
+
+
+
+
+
 
 
 // ============= For Amplitude walk correction Profile Fit =============
@@ -1196,3 +1412,2038 @@ bool ReadTBTOffsets(
 
   return true;
 }
+
+
+
+
+// ==========================================================
+// Read slope-vs-energy lookup parameters
+// ==========================================================
+
+bool ReadSlopeLookupParameters(
+    const std::string& fileName,
+    SlopeLookupMap& slopeLookupMap
+)
+{
+  slopeLookupMap.clear();
+
+  std::ifstream inputFile(fileName);
+
+  if(!inputFile.is_open())
+  {
+    std::cerr
+      << "[ReadSlopeLookupParameters] ERROR: cannot open file:\n"
+      << fileName
+      << std::endl;
+
+    return false;
+  }
+
+
+  std::string line;
+
+  int nLoaded = 0;
+
+
+  while(std::getline(inputFile,line))
+  {
+    // Skip empty lines
+    if(line.empty())
+      continue;
+
+    // Skip comments
+    if(line[0] == '#')
+      continue;
+
+    // Skip header
+    if(line.rfind("bar",0) == 0)
+      continue;
+
+
+    std::istringstream ss(line);
+
+
+    int barID;
+    std::string side;
+    int ith2;
+    double Vov;
+    int energyBin;
+    int nPoints;
+
+    double fitEmin;
+    double fitEmax;
+
+    double p0;
+    double p0Error;
+
+    double p1;
+    double p1Error;
+
+    double chi2;
+    double ndf;
+    double chi2ndf;
+
+
+    if(!(ss
+         >> barID
+         >> side
+         >> ith2
+         >> Vov
+         >> energyBin
+         >> nPoints
+         >> fitEmin
+         >> fitEmax
+         >> p0
+         >> p0Error
+         >> p1
+         >> p1Error
+         >> chi2
+         >> ndf
+         >> chi2ndf))
+    {
+      std::cerr
+        << "[ReadSlopeLookupParameters] WARNING: corrupted line:\n"
+        << line
+        << std::endl;
+
+      continue;
+    }
+
+
+    if(side != "L" && side != "R")
+    {
+      std::cerr
+        << "[ReadSlopeLookupParameters] WARNING: invalid side "
+        << side
+        << " for bar "
+        << barID
+        << std::endl;
+
+      continue;
+    }
+
+
+    if(!std::isfinite(p0) || !std::isfinite(p1))
+    {
+      std::cerr
+        << "[ReadSlopeLookupParameters] WARNING: invalid fit parameters "
+        << "for bar "
+        << barID
+        << " side "
+        << side
+        << " ith2 "
+        << ith2
+        << std::endl;
+
+      continue;
+    }
+
+
+    const int Vov100 =
+      static_cast<int>(
+        std::lround(100.*Vov)
+      );
+
+
+    const SlopeLookupKey key =
+      std::make_tuple(
+        barID,
+        side,
+        ith2,
+        Vov100,
+        energyBin
+      );
+
+
+    SlopeLookupParameters parameters;
+
+    parameters.nPoints = nPoints;
+
+    parameters.fitEmin = fitEmin;
+    parameters.fitEmax = fitEmax;
+
+    parameters.p0 = p0;
+    parameters.p0Error = p0Error;
+
+    parameters.p1 = p1;
+    parameters.p1Error = p1Error;
+
+    parameters.chi2 = chi2;
+    parameters.ndf = ndf;
+    parameters.chi2ndf = chi2ndf;
+
+
+    if(slopeLookupMap.count(key))
+    {
+      std::cerr
+        << "[ReadSlopeLookupParameters] WARNING: duplicate entry for "
+        << "bar " << barID
+        << " side " << side
+        << " ith2 " << ith2
+        << " Vov " << Vov
+        << " energyBin " << energyBin
+        << " -> replacing previous entry"
+        << std::endl;
+    }
+
+
+    slopeLookupMap[key] = parameters;
+
+    ++nLoaded;
+  }
+
+
+  inputFile.close();
+
+
+  std::cout
+    << "[ReadSlopeLookupParameters] Loaded "
+    << nLoaded
+    << " slope lookup parametrizations from:\n"
+    << fileName
+    << std::endl;
+
+
+  return (nLoaded > 0);
+}
+
+
+
+// ==========================================================
+// Retrieve slope-vs-energy lookup parameters
+// ==========================================================
+
+bool GetSlopeLookupParameters(
+    const SlopeLookupMap& slopeLookupMap,
+    int barID,
+    const std::string& side,
+    int ith2,
+    double Vov,
+    int energyBin,
+    SlopeLookupParameters& parameters
+)
+{
+  const int Vov100 =
+    static_cast<int>(
+      std::lround(100.*Vov)
+    );
+
+
+  const SlopeLookupKey key =
+    std::make_tuple(
+      barID,
+      side,
+      ith2,
+      Vov100,
+      energyBin
+    );
+
+
+  const auto iterator =
+    slopeLookupMap.find(key);
+
+
+  if(iterator == slopeLookupMap.end())
+    return false;
+
+
+  parameters = iterator->second;
+
+  return true;
+}
+
+
+
+
+
+
+
+bool ReadRefinedAWCMeanPayload(
+    const std::string& fileName,
+    const std::vector<int>& selectedBars,
+    RefinedAWCMeanMap& meanMap)
+{
+  meanMap.clear();
+
+  std::ifstream inputFile(fileName);
+
+  if(!inputFile.is_open())
+  {
+    std::cerr
+      << "[ReadRefinedAWCMeanPayload] Cannot open file: "
+      << fileName
+      << std::endl;
+
+    return false;
+  }
+
+
+  struct Accumulator
+  {
+    double sumAll = 0.;
+    double sumL = 0.;
+    double sumR = 0.;
+
+    int nAll = 0;
+    int nL = 0;
+    int nR = 0;
+  };
+
+
+  std::map<RefinedAWCMeanKey,Accumulator> accumulators;
+
+  std::string line;
+
+
+  while(std::getline(inputFile,line))
+  {
+    if(line.empty())
+      continue;
+
+    if(line.front() == '#')
+      continue;
+
+    if(line.rfind("bar",0) == 0)
+      continue;
+
+
+    std::istringstream stream(line);
+
+    int barID = -1;
+    std::string side;
+    int ith2 = -1;
+    double Vov = 0.;
+    int energyBin = -1;
+    double refinedAWC = 0.;
+
+
+    // Only the first six columns are needed.
+    if(!(stream
+         >> barID
+         >> side
+         >> ith2
+         >> Vov
+         >> energyBin
+         >> refinedAWC))
+    {
+      continue;
+    }
+
+
+    bool selectedBar = false;
+
+    for(const int bar : selectedBars)
+    {
+      if(bar == barID)
+      {
+        selectedBar = true;
+        break;
+      }
+    }
+
+    if(!selectedBar)
+      continue;
+
+
+    if(side != "L" && side != "R")
+      continue;
+
+    if(!std::isfinite(refinedAWC))
+      continue;
+
+
+    const int Vov100 =
+      static_cast<int>(
+        std::lround(100.*Vov)
+      );
+
+
+    const RefinedAWCMeanKey key =
+      std::make_tuple(
+        ith2,
+        Vov100,
+        energyBin
+      );
+
+
+    Accumulator& acc =
+      accumulators[key];
+
+
+    acc.sumAll += refinedAWC;
+    ++acc.nAll;
+
+
+    if(side == "L")
+    {
+      acc.sumL += refinedAWC;
+      ++acc.nL;
+    }
+    else
+    {
+      acc.sumR += refinedAWC;
+      ++acc.nR;
+    }
+  }
+
+
+  for(const auto& item : accumulators)
+  {
+    RefinedAWCMeanInfo info;
+
+    const Accumulator& acc =
+      item.second;
+
+
+    info.nAll = acc.nAll;
+    info.nL = acc.nL;
+    info.nR = acc.nR;
+
+
+    if(acc.nAll > 0)
+      info.meanAll = acc.sumAll/acc.nAll;
+
+    if(acc.nL > 0)
+      info.meanL = acc.sumL/acc.nL;
+
+    if(acc.nR > 0)
+      info.meanR = acc.sumR/acc.nR;
+
+
+    meanMap[item.first] = info;
+
+
+    const int ith2 =
+      std::get<0>(item.first);
+
+    const int Vov100 =
+      std::get<1>(item.first);
+
+    const int energyBin =
+      std::get<2>(item.first);
+
+
+    std::cout
+      << "[Refined AWC] ith2=" << ith2
+      << " Vov=" << Vov100/100.
+      << " energyBin=" << energyBin
+      << " N=" << info.nAll
+      << " meanAll=" << info.meanAll << " uA"
+      << " meanL=" << info.meanL << " uA"
+      << " meanR=" << info.meanR << " uA"
+      << std::endl;
+  }
+
+
+  return !meanMap.empty();
+}
+
+
+bool GetRefinedAWCMeanInfo(
+    const RefinedAWCMeanMap& meanMap,
+    const int ith2,
+    const double Vov,
+    const int energyBin,
+    RefinedAWCMeanInfo& info)
+{
+  const int Vov100 =
+    static_cast<int>(
+      std::lround(100.*Vov)
+    );
+
+
+  const RefinedAWCMeanKey key =
+    std::make_tuple(
+      ith2,
+      Vov100,
+      energyBin
+    );
+
+
+  const auto iterator =
+    meanMap.find(key);
+
+
+  if(iterator == meanMap.end())
+    return false;
+
+
+  info = iterator->second;
+
+  return true;
+}
+
+
+/*
+
+
+// ============================================================================
+// White-inspired ENERGY-ONLY amplitude-walk fit
+//
+// Target functional family:
+//
+//   DeltaT_raw(E) = q0 + A/(E + E0)
+//
+// Directly fitting (q0,A,E0) is numerically ill-conditioned when the measured
+// profile is close to linear, because the linear limit corresponds to
+// |E0| -> infinity.
+//
+// We therefore fit the EXACTLY EQUIVALENT pivot parametrization:
+//
+//   f(E) = yP + mP*(E-EP)/(1 + kappa*(E-EP))
+//
+// with:
+//
+//   kappa = 1/(EP + E0)
+//   E0    = 1/kappa - EP
+//   A     = -mP/kappa^2
+//   q0    = yP + mP/kappa
+//
+// The advantage is that kappa -> 0 is a perfectly regular limit:
+//   f(E) -> yP + mP*(E-EP)
+//
+// so a nearly-linear DeltaT(E) profile does not make MINUIT chase E0 -> infinity.
+//
+// No slope or slope-LUT information is used.
+// ============================================================================
+
+TF1* FitAndSaveAmplitudeWalkProfile_WhiteEnergy(TFile* outFile,TProfile* prof,const std::string& plotdirectory,double energyMin,int minEntriesPerBin,double outlierNSigma,int saveFlag)
+{
+  if(!prof) { std::cerr << "[SKIP] Profile null" << std::endl; return nullptr; }
+  if(prof->GetEntries() < 10) { std::cerr << "[SKIP] Few entries: " << prof->GetName() << std::endl; return nullptr; }
+
+  std::vector<double> vx;
+  std::vector<double> vy;
+  std::vector<double> vex;
+  std::vector<double> vey;
+
+  for(int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if(prof->GetBinEntries(i) < minEntriesPerBin) continue;
+    const double x = prof->GetBinCenter(i);
+    if(x < energyMin) continue;
+    const double y = prof->GetBinContent(i);
+    const double ey = prof->GetBinError(i);
+    if(!std::isfinite(y) || !std::isfinite(ey) || ey <= 0.) continue;
+    vx.push_back(x);
+    vy.push_back(y);
+    vex.push_back(0.);
+    vey.push_back(ey);
+  }
+
+  if(vx.size() < 5) { std::cerr << "[SKIP] Too few good bins: " << prof->GetName() << std::endl; return nullptr; }
+
+  TGraphErrors* gr = new TGraphErrors(vx.size(),vx.data(),vy.data(),vex.data(),vey.data());
+
+  const double xminProfile = prof->GetXaxis()->GetXmin();
+  const double xmaxProfile = prof->GetXaxis()->GetXmax();
+  const double fitXMinFirst = *std::min_element(vx.begin(),vx.end());
+  const double fitXMaxFirst = *std::max_element(vx.begin(),vx.end());
+
+  auto FitStableWhiteModel = [&](TGraphErrors* graph,const std::string& fitName,double fitXMin,double fitXMax)->TF1*
+  {
+    if(!graph || graph->GetN() < 5) return nullptr;
+
+    double ePivot = 0.;
+    for(int i = 0; i < graph->GetN(); ++i) { double x = 0.; double y = 0.; graph->GetPoint(i,x,y); ePivot += x; }
+    ePivot /= static_cast<double>(graph->GetN());
+
+    TF1 fLinear(Form("%s_linearSeed",fitName.c_str()),"pol1",fitXMin,fitXMax);
+    TFitResultPtr linearResult = graph->Fit(&fLinear,"QRSN");
+
+    double mSeed = fLinear.GetParameter(1);
+    double yPivotSeed = fLinear.Eval(ePivot);
+
+    if(!std::isfinite(mSeed)) mSeed = 0.;
+    if(!std::isfinite(yPivotSeed))
+    {
+      double ySum = 0.;
+      for(int i = 0; i < graph->GetN(); ++i) { double x = 0.; double y = 0.; graph->GetPoint(i,x,y); ySum += y; }
+      yPivotSeed = ySum/static_cast<double>(graph->GetN());
+    }
+
+    const double dMin = fitXMin-ePivot;
+    const double dMax = fitXMax-ePivot;
+    const double kappaMin = (dMax > 0.) ? -0.95/dMax : -1.e-3;
+    const double kappaMax = (dMin < 0.) ? 0.95/(-dMin) : 1.e-3;
+
+    std::vector<double> kappaSeeds;
+    kappaSeeds.push_back(0.);
+    kappaSeeds.push_back(0.20*kappaMax);
+    kappaSeeds.push_back(0.50*kappaMax);
+    kappaSeeds.push_back(0.80*kappaMax);
+    kappaSeeds.push_back(0.20*kappaMin);
+    kappaSeeds.push_back(0.50*kappaMin);
+    kappaSeeds.push_back(0.80*kappaMin);
+
+    TF1* bestFit = nullptr;
+    double bestChi2Ndf = std::numeric_limits<double>::max();
+    int bestStatus = 999;
+    int bestCovStatus = -1;
+
+    for(size_t iSeed = 0; iSeed < kappaSeeds.size(); ++iSeed)
+    {
+      TF1* candidate = new TF1(Form("%s_try%zu",fitName.c_str(),iSeed),"[0]+[1]*(x-[3])/(1.+[2]*(x-[3]))",fitXMin,fitXMax);
+      candidate->SetParNames("yPivot","mPivot","kappa","EPivot");
+      candidate->SetParameters(yPivotSeed,mSeed,kappaSeeds[iSeed],ePivot);
+      candidate->FixParameter(3,ePivot);
+      candidate->SetParLimits(2,kappaMin,kappaMax);
+
+      TFitResultPtr result = graph->Fit(candidate,"QRSN");
+      const int status = static_cast<int>(result);
+      const int covStatus = result.Get() ? result->CovMatrixStatus() : -1;
+      const int ndf = candidate->GetNDF();
+      const double chi2 = candidate->GetChisquare();
+      const double chi2Ndf = (ndf > 0) ? chi2/static_cast<double>(ndf) : std::numeric_limits<double>::max();
+      const bool finiteParameters = std::isfinite(candidate->GetParameter(0)) && std::isfinite(candidate->GetParameter(1)) && std::isfinite(candidate->GetParameter(2));
+      const bool usableFit = ndf > 0 && std::isfinite(chi2Ndf) && finiteParameters;
+
+      if(usableFit && status == 0 && chi2Ndf < bestChi2Ndf)
+      {
+        if(bestFit) delete bestFit;
+        bestFit = candidate;
+        bestChi2Ndf = chi2Ndf;
+        bestStatus = status;
+        bestCovStatus = covStatus;
+      }
+      else
+      {
+        delete candidate;
+      }
+    }
+
+    if(!bestFit)
+    {
+      std::cerr << "[WhiteEnergyFit] No converged multi-start solution for " << graph->GetName() << " in [" << fitXMin << "," << fitXMax << "] ADC" << std::endl;
+      return nullptr;
+    }
+
+    TF1* outputFit = dynamic_cast<TF1*>(bestFit->Clone(fitName.c_str()));
+    delete bestFit;
+
+    TFitResultPtr finalResult = graph->Fit(outputFit,"QRSN");
+    const int finalStatus = static_cast<int>(finalResult);
+    const int finalCovStatus = finalResult.Get() ? finalResult->CovMatrixStatus() : -1;
+
+    std::cout << "[WhiteEnergyFit] " << fitName << " : status = " << finalStatus << ", covStatus = " << finalCovStatus << ", seed status = " << bestStatus << ", seed covStatus = " << bestCovStatus << std::endl;
+
+    return outputFit;
+  };
+
+  TF1* f1 = FitStableWhiteModel(gr,Form("f1_whiteEnergy_%s",prof->GetName()),fitXMinFirst,fitXMaxFirst);
+  if(!f1) { std::cerr << "[SKIP] First White-energy fit failed: " << prof->GetName() << std::endl; delete gr; return nullptr; }
+
+  std::vector<double> residuals;
+  for(int i = 0; i < gr->GetN(); ++i)
+  {
+    double x = 0.;
+    double y = 0.;
+    gr->GetPoint(i,x,y);
+    residuals.push_back(y-f1->Eval(x));
+  }
+
+  double meanRes = 0.;
+  for(const auto& residual : residuals) meanRes += residual;
+  meanRes /= static_cast<double>(residuals.size());
+
+  double rmsRes = 0.;
+  for(const auto& residual : residuals) rmsRes += (residual-meanRes)*(residual-meanRes);
+  rmsRes /= static_cast<double>(residuals.size());
+  rmsRes = std::sqrt(std::max(0.,rmsRes));
+
+  std::vector<double> vxClean;
+  std::vector<double> vyClean;
+  std::vector<double> vexClean;
+  std::vector<double> veyClean;
+
+  for(int i = 0; i < gr->GetN(); ++i)
+  {
+    double x = 0.;
+    double y = 0.;
+    gr->GetPoint(i,x,y);
+    const double residual = y-f1->Eval(x);
+    const bool keep = rmsRes <= 0. || std::abs(residual-meanRes) <= outlierNSigma*rmsRes;
+    if(!keep) continue;
+    vxClean.push_back(x);
+    vyClean.push_back(y);
+    vexClean.push_back(0.);
+    veyClean.push_back(gr->GetErrorY(i));
+  }
+
+  if(vxClean.size() < 5) { std::cerr << "[SKIP] Too many outliers removed: " << prof->GetName() << std::endl; delete f1; delete gr; return nullptr; }
+
+  TGraphErrors* grClean = new TGraphErrors(vxClean.size(),vxClean.data(),vyClean.data(),vexClean.data(),veyClean.data());
+
+  const double fitXMin = *std::min_element(vxClean.begin(),vxClean.end());
+  const double fitXMax = *std::max_element(vxClean.begin(),vxClean.end());
+
+  TF1* fFinal = FitStableWhiteModel(grClean,Form("f_whiteEnergy_%s",prof->GetName()),fitXMin,fitXMax);
+  if(!fFinal) { std::cerr << "[SKIP] Final White-energy fit failed: " << prof->GetName() << std::endl; delete grClean; delete f1; delete gr; return nullptr; }
+
+  TFitResultPtr finalResult = grClean->Fit(fFinal,"QRSN");
+  const int finalStatus = static_cast<int>(finalResult);
+  const int covStatus = finalResult.Get() ? finalResult->CovMatrixStatus() : -1;
+
+  const double yPivot = fFinal->GetParameter(0);
+  const double mPivot = fFinal->GetParameter(1);
+  const double kappa = fFinal->GetParameter(2);
+  const double ePivot = fFinal->GetParameter(3);
+  const double yPivotErr = fFinal->GetParError(0);
+  const double mPivotErr = fFinal->GetParError(1);
+  const double kappaErr = fFinal->GetParError(2);
+  const double chi2 = fFinal->GetChisquare();
+  const int ndf = fFinal->GetNDF();
+  const double chi2Ndf = (ndf > 0) ? chi2/static_cast<double>(ndf) : 0.;
+  const double rhoMKappa = finalResult.Get() ? finalResult->Correlation(1,2) : 0.;
+
+  const bool canonicalParametersWellDefined = std::abs(kappa) > 1.e-12 && std::abs(kappa) > 2.*std::abs(kappaErr);
+
+  double q0 = 0.;
+  double A = 0.;
+  double E0 = 0.;
+
+  if(std::abs(kappa) > 1.e-12)
+  {
+    E0 = 1./kappa-ePivot;
+    A = -mPivot/(kappa*kappa);
+    q0 = yPivot+mPivot/kappa;
+  }
+
+  gStyle->SetOptFit(0);
+  gStyle->SetOptStat(0);
+
+  prof->SetMarkerStyle(20);
+  prof->SetMarkerSize(0.8);
+  prof->SetMarkerColor(kBlack);
+  prof->SetLineColor(kBlack);
+
+  grClean->SetMarkerStyle(20);
+  grClean->SetMarkerSize(1.2);
+  grClean->SetMarkerColor(kRed);
+  grClean->SetLineColor(kRed);
+
+  fFinal->SetLineColor(kBlue+1);
+  fFinal->SetLineWidth(3);
+
+  double ymin = 1.e9;
+  double ymax = -1.e9;
+
+  for(int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if(prof->GetBinEntries(i) <= 0) continue;
+    const double y = prof->GetBinContent(i);
+    ymin = std::min(ymin,y);
+    ymax = std::max(ymax,y);
+  }
+
+  double margin = 0.15*(ymax-ymin);
+  if(margin <= 0.) margin = 1.;
+
+  TCanvas* c = new TCanvas(Form("c_whiteEnergy_%s",prof->GetName()),prof->GetName(),1280,720);
+  TH1F* frame = c->DrawFrame(xminProfile,ymin-margin,xmaxProfile,ymax+margin);
+  frame->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
+  frame->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
+
+  prof->Draw("PE SAME");
+  grClean->Draw("P SAME");
+  fFinal->Draw("SAME");
+  DrawHeaderLabel(prof->GetName());
+
+  TLegend* leg = new TLegend(0.52,0.70,0.88,0.85);
+  leg->SetBorderSize(0);
+  leg->SetFillStyle(0);
+  leg->SetTextFont(42);
+  leg->SetTextSize(0.030);
+  leg->AddEntry(prof,"TProfile (all bins)","p");
+  leg->AddEntry(grClean,"Used in fit","p");
+  leg->AddEntry(fFinal,"White-inspired energy-only fit","l");
+  leg->Draw();
+
+  TPaveText* pt = new TPaveText(0.50,0.40,0.90,0.66,"NDC");
+  pt->SetBorderSize(0);
+  pt->SetFillColor(0);
+  pt->SetFillStyle(0);
+  pt->SetTextFont(42);
+  pt->SetTextSize(0.026);
+  pt->SetTextAlign(12);
+  pt->AddText(Form("E_{P} = %.2f ADC",ePivot));
+  pt->AddText(Form("y_{P} = %.4g #pm %.2g ps",yPivot,yPivotErr));
+  pt->AddText(Form("m_{P} = %.4g #pm %.2g ps/ADC",mPivot,mPivotErr));
+  pt->AddText(Form("#kappa = %.4g #pm %.2g ADC^{-1}",kappa,kappaErr));
+  pt->AddText(Form("#rho(m_{P},#kappa) = %.3f",rhoMKappa));
+  pt->AddText(Form("#chi^{2}/ndf = %.2f/%d = %.2f",chi2,ndf,chi2Ndf));
+
+  if(canonicalParametersWellDefined)
+  {
+    pt->AddText(Form("q_{0} = %.4g ps",q0));
+    pt->AddText(Form("A = %.4g ps #upoint ADC",A));
+    pt->AddText(Form("E_{0} = %.4g ADC",E0));
+  }
+  else
+  {
+    pt->AddText("#kappa compatible with 0: near-linear limit");
+  }
+
+  pt->Draw();
+
+  CMS_lumi(c,0,11);
+  c->Modified();
+  c->Update();
+  c->SaveAs(Form("%s/%s.png",plotdirectory.c_str(),c->GetName()));
+
+  if(saveFlag)
+  {
+    outFile->cd();
+    prof->Write();
+    gr->Write(Form("grAll_whiteEnergy_%s",prof->GetName()));
+    grClean->Write(Form("grFit_whiteEnergy_%s",prof->GetName()));
+    fFinal->Write();
+  }
+
+  std::cout << "[WhiteEnergyFit FINAL] " << prof->GetName() << " : status = " << finalStatus << ", covStatus = " << covStatus << ", yPivot = " << yPivot << " ps, mPivot = " << mPivot << " ps/ADC, kappa = " << kappa << " +/- " << kappaErr << " 1/ADC, rho(m,kappa) = " << rhoMKappa << ", chi2/ndf = " << chi2Ndf << std::endl;
+
+  if(canonicalParametersWellDefined) std::cout << "  -> equivalent q0 = " << q0 << " ps, A = " << A << " ps*ADC, E0 = " << E0 << " ADC" << std::endl;
+  else std::cout << "  -> kappa is compatible with zero: q0, A and E0 are not separately well determined; the fitted function is close to the linear limit." << std::endl;
+
+  delete pt;
+  delete leg;
+  delete c;
+  delete grClean;
+  delete f1;
+  delete gr;
+
+  return fFinal;
+}
+*/
+
+
+
+
+// ============================================================================
+// Direct White-inspired ENERGY-ONLY fit:
+//
+//   DeltaT_raw(E) = q0 + A/(E+E0)
+//
+// Seeds only:
+//   E0_seed = a/b
+//   A_seed  = q1_seed/b
+//
+// where a,b come from the slope-LUT TSV and q1_seed is obtained from a seed
+// AWC value through q1_seed = 1000 * AWC_seed because DeltaT is in ps.
+//
+// IMPORTANT: a and b are used ONLY to initialize the minimizer.
+// They are NOT fixed and do not enter the final fitted function.
+// ============================================================================
+/*
+TF1* FitAndSaveAmplitudeWalkProfile_WhiteEnergySeeded(TFile* outFile,TProfile* prof,const std::string& plotdirectory,double energyMin,double aSeed,double bSeed,int minEntriesPerBin,double outlierNSigma,int saveFlag)
+{
+  if(!prof) { std::cerr << "[SKIP] Profile null" << std::endl; return nullptr; }
+  if(prof->GetEntries() < 10) { std::cerr << "[SKIP] Few entries: " << prof->GetName() << std::endl; return nullptr; }
+  if(!std::isfinite(aSeed) || !std::isfinite(bSeed) || std::abs(bSeed) < 1.e-12) { std::cerr << "[SKIP] Invalid slope-LUT seeds for " << prof->GetName() << " : a = " << aSeed << ", b = " << bSeed << std::endl; return nullptr; }
+
+  std::vector<double> vx;
+  std::vector<double> vy;
+  std::vector<double> vex;
+  std::vector<double> vey;
+
+  for(int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if(prof->GetBinEntries(i) < minEntriesPerBin) continue;
+    const double x = prof->GetBinCenter(i);
+    if(x < energyMin) continue;
+    const double y = prof->GetBinContent(i);
+    const double ey = prof->GetBinError(i);
+    if(!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(ey) || ey <= 0.) continue;
+    vx.push_back(x);
+    vy.push_back(y);
+    vex.push_back(0.);
+    vey.push_back(ey);
+  }
+
+  if(vx.size() < 5) { std::cerr << "[SKIP] Too few good bins: " << prof->GetName() << std::endl; return nullptr; }
+
+  TGraphErrors* gr = new TGraphErrors(vx.size(),vx.data(),vy.data(),vex.data(),vey.data());
+
+  const double xminProfile = prof->GetXaxis()->GetXmin();
+  const double xmaxProfile = prof->GetXaxis()->GetXmax();
+  const double fitXMinFirst = *std::min_element(vx.begin(),vx.end());
+  const double fitXMaxFirst = *std::max_element(vx.begin(),vx.end());
+
+  auto FitDirectWhiteModel = [&](TGraphErrors* graph,const std::string& fitName,double fitXMin,double fitXMax)->TF1*
+  {
+    if(!graph || graph->GetN() < 5) return nullptr;
+
+    const double e0Nominal = aSeed/bSeed;
+    const std::vector<double> awcSeedValues_uA = {25.,33.,40.};
+    const std::vector<double> e0ScaleFactors = {0.70,1.00,1.30};
+
+    TF1* bestFit = nullptr;
+    double bestChi2Ndf = std::numeric_limits<double>::max();
+    int bestStatus = 999;
+    int bestCovStatus = -1;
+    double bestAWCSeed = 0.;
+    double bestE0Seed = 0.;
+
+    for(const double awcSeed_uA : awcSeedValues_uA)
+    {
+      const double q1Seed = 1000.*awcSeed_uA;
+      const double ASeedNominal = q1Seed/bSeed;
+
+      for(const double e0Scale : e0ScaleFactors)
+      {
+        double E0Seed = e0Nominal*e0Scale;
+        if(std::abs(e0Nominal) < 1.e-9) E0Seed = e0Nominal + (e0Scale-1.)*0.25*(fitXMax-fitXMin);
+
+        const double pole = -E0Seed;
+        const double poleSafety = std::max(1.,0.02*(fitXMax-fitXMin));
+        if(pole > fitXMin-poleSafety && pole < fitXMax+poleSafety) continue;
+
+        const double ASeed = ASeedNominal;
+        double q0Numerator = 0.;
+        double q0Denominator = 0.;
+
+        for(int i = 0; i < graph->GetN(); ++i)
+        {
+          double x = 0.;
+          double y = 0.;
+          graph->GetPoint(i,x,y);
+          const double ey = graph->GetErrorY(i);
+          const double denominator = x+E0Seed;
+          if(!std::isfinite(ey) || ey <= 0. || std::abs(denominator) < 1.e-9) continue;
+          const double q0Point = y-ASeed/denominator;
+          const double weight = 1./(ey*ey);
+          q0Numerator += weight*q0Point;
+          q0Denominator += weight;
+        }
+
+        if(q0Denominator <= 0.) continue;
+        const double q0Seed = q0Numerator/q0Denominator;
+
+        TF1* candidate = new TF1(Form("%s_try_AWC%.0f_E0x%.2f",fitName.c_str(),awcSeed_uA,e0Scale),"[0]+[1]/(x+[2])",fitXMin,fitXMax);
+        candidate->SetParNames("q0","A","E0");
+        candidate->SetParameters(q0Seed,ASeed,E0Seed);
+
+        const double hugeLimit = 1.e7;
+        if(fitXMin+E0Seed > 0.) candidate->SetParLimits(2,-fitXMin+poleSafety,hugeLimit);
+        else if(fitXMax+E0Seed < 0.) candidate->SetParLimits(2,-hugeLimit,-fitXMax-poleSafety);
+
+        TFitResultPtr result = graph->Fit(candidate,"QRSN");
+        const int status = static_cast<int>(result);
+        const int covStatus = result.Get() ? result->CovMatrixStatus() : -1;
+        const int ndf = candidate->GetNDF();
+        const double chi2 = candidate->GetChisquare();
+        const double chi2Ndf = (ndf > 0) ? chi2/static_cast<double>(ndf) : std::numeric_limits<double>::max();
+        const double q0Fit = candidate->GetParameter(0);
+        const double AFit = candidate->GetParameter(1);
+        const double E0Fit = candidate->GetParameter(2);
+        const double fittedPole = -E0Fit;
+        const bool poleSafe = !(fittedPole > fitXMin-poleSafety && fittedPole < fitXMax+poleSafety);
+        const bool validFit = status == 0 && ndf > 0 && std::isfinite(chi2Ndf) && std::isfinite(q0Fit) && std::isfinite(AFit) && std::isfinite(E0Fit) && poleSafe;
+
+        if(validFit && chi2Ndf < bestChi2Ndf)
+        {
+          if(bestFit) delete bestFit;
+          bestFit = candidate;
+          bestChi2Ndf = chi2Ndf;
+          bestStatus = status;
+          bestCovStatus = covStatus;
+          bestAWCSeed = awcSeed_uA;
+          bestE0Seed = E0Seed;
+        }
+        else
+        {
+          delete candidate;
+        }
+      }
+    }
+
+    if(!bestFit)
+    {
+      std::cerr << "[WhiteEnergySeeded] No converged direct-fit solution for " << fitName << std::endl;
+      std::cerr << "  LUT seeds: a = " << aSeed << ", b = " << bSeed << ", nominal E0 = a/b = " << e0Nominal << " ADC" << std::endl;
+      return nullptr;
+    }
+
+    TF1* outputFit = dynamic_cast<TF1*>(bestFit->Clone(fitName.c_str()));
+    delete bestFit;
+
+    TFitResultPtr finalResult = graph->Fit(outputFit,"QRSN");
+    const int finalStatus = static_cast<int>(finalResult);
+    const int finalCovStatus = finalResult.Get() ? finalResult->CovMatrixStatus() : -1;
+
+    std::cout << "[WhiteEnergySeeded] " << fitName << " : best initial AWC = " << bestAWCSeed << " uA, best initial E0 = " << bestE0Seed << " ADC, status = " << finalStatus << ", covStatus = " << finalCovStatus << ", pre-final status = " << bestStatus << ", pre-final covStatus = " << bestCovStatus << std::endl;
+
+    return outputFit;
+  };
+
+  TF1* f1 = FitDirectWhiteModel(gr,Form("f1_whiteEnergySeeded_%s",prof->GetName()),fitXMinFirst,fitXMaxFirst);
+  if(!f1) { std::cerr << "[SKIP] First seeded White-energy fit failed: " << prof->GetName() << std::endl; delete gr; return nullptr; }
+
+  std::vector<double> residuals;
+  for(int i = 0; i < gr->GetN(); ++i)
+  {
+    double x = 0.;
+    double y = 0.;
+    gr->GetPoint(i,x,y);
+    residuals.push_back(y-f1->Eval(x));
+  }
+
+  double meanRes = 0.;
+  for(const auto& residual : residuals) meanRes += residual;
+  meanRes /= static_cast<double>(residuals.size());
+
+  double rmsRes = 0.;
+  for(const auto& residual : residuals) rmsRes += (residual-meanRes)*(residual-meanRes);
+  rmsRes /= static_cast<double>(residuals.size());
+  rmsRes = std::sqrt(std::max(0.,rmsRes));
+
+  std::vector<double> vxClean;
+  std::vector<double> vyClean;
+  std::vector<double> vexClean;
+  std::vector<double> veyClean;
+
+  for(int i = 0; i < gr->GetN(); ++i)
+  {
+    double x = 0.;
+    double y = 0.;
+    gr->GetPoint(i,x,y);
+    const double residual = y-f1->Eval(x);
+    const bool keep = rmsRes <= 0. || std::abs(residual-meanRes) <= outlierNSigma*rmsRes;
+    if(!keep) continue;
+    vxClean.push_back(x);
+    vyClean.push_back(y);
+    vexClean.push_back(0.);
+    veyClean.push_back(gr->GetErrorY(i));
+  }
+
+  if(vxClean.size() < 5) { std::cerr << "[SKIP] Too many outliers removed: " << prof->GetName() << std::endl; delete f1; delete gr; return nullptr; }
+
+  TGraphErrors* grClean = new TGraphErrors(vxClean.size(),vxClean.data(),vyClean.data(),vexClean.data(),veyClean.data());
+
+  const double fitXMin = *std::min_element(vxClean.begin(),vxClean.end());
+  const double fitXMax = *std::max_element(vxClean.begin(),vxClean.end());
+
+  TF1* fFinal = FitDirectWhiteModel(grClean,Form("f_whiteEnergySeeded_%s",prof->GetName()),fitXMin,fitXMax);
+  if(!fFinal) { std::cerr << "[SKIP] Final seeded White-energy fit failed: " << prof->GetName() << std::endl; delete grClean; delete f1; delete gr; return nullptr; }
+
+  TFitResultPtr finalResult = grClean->Fit(fFinal,"QRSN");
+  const int fitStatus = static_cast<int>(finalResult);
+  const int covStatus = finalResult.Get() ? finalResult->CovMatrixStatus() : -1;
+
+  const double q0 = fFinal->GetParameter(0);
+  const double A = fFinal->GetParameter(1);
+  const double E0 = fFinal->GetParameter(2);
+  const double q0Err = fFinal->GetParError(0);
+  const double AErr = fFinal->GetParError(1);
+  const double E0Err = fFinal->GetParError(2);
+  const double chi2 = fFinal->GetChisquare();
+  const int ndf = fFinal->GetNDF();
+  const double chi2Ndf = (ndf > 0) ? chi2/static_cast<double>(ndf) : 0.;
+  const double rhoAE0 = finalResult.Get() ? finalResult->Correlation(1,2) : 0.;
+
+  const double E0SeedNominal = aSeed/bSeed;
+  const double q1SeedNominal = 1000.*33.;
+  const double ASeedNominal = q1SeedNominal/bSeed;
+
+  gStyle->SetOptFit(0);
+  gStyle->SetOptStat(0);
+
+  prof->SetMarkerStyle(20);
+  prof->SetMarkerSize(0.8);
+  prof->SetMarkerColor(kBlack);
+  prof->SetLineColor(kBlack);
+
+  grClean->SetMarkerStyle(20);
+  grClean->SetMarkerSize(1.2);
+  grClean->SetMarkerColor(kRed);
+  grClean->SetLineColor(kRed);
+
+  fFinal->SetLineColor(kBlue+1);
+  fFinal->SetLineWidth(3);
+
+  double ymin = 1.e9;
+  double ymax = -1.e9;
+
+  for(int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if(prof->GetBinEntries(i) <= 0) continue;
+    const double y = prof->GetBinContent(i);
+    ymin = std::min(ymin,y);
+    ymax = std::max(ymax,y);
+  }
+
+  double margin = 0.15*(ymax-ymin);
+  if(margin <= 0.) margin = 1.;
+
+  TCanvas* c = new TCanvas(Form("c_whiteEnergySeeded_%s",prof->GetName()),prof->GetName(),1280,720);
+  TH1F* frame = c->DrawFrame(xminProfile,ymin-margin,xmaxProfile,ymax+margin);
+  frame->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
+  frame->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
+
+  prof->Draw("PE SAME");
+  grClean->Draw("P SAME");
+  fFinal->Draw("SAME");
+  DrawHeaderLabel(prof->GetName());
+
+  TLegend* leg = new TLegend(0.52,0.70,0.88,0.85);
+  leg->SetBorderSize(0);
+  leg->SetFillStyle(0);
+  leg->SetTextFont(42);
+  leg->SetTextSize(0.030);
+  leg->AddEntry(prof,"TProfile (all bins)","p");
+  leg->AddEntry(grClean,"Used in fit","p");
+  leg->AddEntry(fFinal,"Fit: q_{0} + A/(E+E_{0})","l");
+  leg->Draw();
+
+  TPaveText* pt = new TPaveText(0.50,0.39,0.90,0.66,"NDC");
+  pt->SetBorderSize(0);
+  pt->SetFillColor(0);
+  pt->SetFillStyle(0);
+  pt->SetTextFont(42);
+  pt->SetTextSize(0.026);
+  pt->SetTextAlign(12);
+  pt->AddText(Form("q_{0} = %.4g #pm %.2g ps",q0,q0Err));
+  pt->AddText(Form("A = %.4g #pm %.2g ps #upoint ADC",A,AErr));
+  pt->AddText(Form("E_{0} = %.4g #pm %.2g ADC",E0,E0Err));
+  pt->AddText(Form("#rho(A,E_{0}) = %.3f",rhoAE0));
+  pt->AddText(Form("#chi^{2}/ndf = %.2f/%d = %.2f",chi2,ndf,chi2Ndf));
+  pt->AddText(Form("seed: E_{0}=a/b=%.3g ADC",E0SeedNominal));
+  pt->AddText(Form("seed: A=(1000#times33 #muA)/b=%.3g ps #upoint ADC",ASeedNominal));
+  pt->Draw();
+
+  CMS_lumi(c,0,11);
+  c->Modified();
+  c->Update();
+  c->SaveAs(Form("%s/%s.png",plotdirectory.c_str(),c->GetName()));
+
+  if(saveFlag)
+  {
+    outFile->cd();
+    prof->Write();
+    gr->Write(Form("grAll_whiteEnergySeeded_%s",prof->GetName()));
+    grClean->Write(Form("grFit_whiteEnergySeeded_%s",prof->GetName()));
+    fFinal->Write();
+  }
+
+  std::cout << "[WhiteEnergySeeded FINAL] " << prof->GetName() << " : status = " << fitStatus << ", covStatus = " << covStatus << ", LUT a = " << aSeed << ", LUT b = " << bSeed << ", q0 = " << q0 << " +/- " << q0Err << " ps, A = " << A << " +/- " << AErr << " ps*ADC, E0 = " << E0 << " +/- " << E0Err << " ADC, rho(A,E0) = " << rhoAE0 << ", chi2/ndf = " << chi2Ndf << std::endl;
+
+  delete pt;
+  delete leg;
+  delete c;
+  delete grClean;
+  delete f1;
+  delete gr;
+
+  return fFinal;
+}
+
+
+// ============================================================================
+// 3) Step-2 integration
+//
+// The slope TSV is ALREADY loaded once at startup through:
+//
+//   ReadSlopeLookupParameters(slopeLookupFileName,slopeLookupMap)
+//
+// so do NOT reopen the TSV once per channel.
+// Retrieve a=p0 and b=p1 from the existing map and use them only as seeds.
+// ============================================================================
+*/
+
+
+/*
+
+TF1* FitAndSaveAmplitudeWalkProfile_WhiteEnergySeededScaled(TFile* outFile,TProfile* prof,const std::string& plotdirectory,double energyMin,double aSeed,double bSeed,int minEntriesPerBin,double outlierNSigma,int saveFlag)
+{
+  if(!prof) { std::cerr << "[SKIP] Profile null" << std::endl; return nullptr; }
+  if(prof->GetEntries() < 10) { std::cerr << "[SKIP] Few entries: " << prof->GetName() << std::endl; return nullptr; }
+  if(!std::isfinite(aSeed) || !std::isfinite(bSeed) || std::abs(bSeed) < 1.e-12) { std::cerr << "[SKIP] Invalid LUT seeds for " << prof->GetName() << " : a = " << aSeed << ", b = " << bSeed << std::endl; return nullptr; }
+
+  std::vector<double> vx;
+  std::vector<double> vy;
+  std::vector<double> vex;
+  std::vector<double> vey;
+
+  for(int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if(prof->GetBinEntries(i) < minEntriesPerBin) continue;
+    const double x = prof->GetBinCenter(i);
+    if(x < energyMin) continue;
+    const double y = prof->GetBinContent(i);
+    const double ey = prof->GetBinError(i);
+    if(!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(ey) || ey <= 0.) continue;
+    vx.push_back(x);
+    vy.push_back(y);
+    vex.push_back(0.);
+    vey.push_back(ey);
+  }
+
+  if(vx.size() < 5) { std::cerr << "[SKIP] Too few good bins: " << prof->GetName() << std::endl; return nullptr; }
+
+  TGraphErrors* gr = new TGraphErrors(vx.size(),vx.data(),vy.data(),vex.data(),vey.data());
+
+  const double xminProfile = prof->GetXaxis()->GetXmin();
+  const double xmaxProfile = prof->GetXaxis()->GetXmax();
+  const double fitXMinFirst = *std::min_element(vx.begin(),vx.end());
+  const double fitXMaxFirst = *std::max_element(vx.begin(),vx.end());
+
+  struct DirectWhiteFitResult
+  {
+    TF1* canonicalFit = nullptr;
+    int status = 999;
+    int covStatus = -1;
+    double chi2Ndf = std::numeric_limits<double>::max();
+    double rhoQ0A = 0.;
+    double rhoQ0E0 = 0.;
+    double rhoAE0 = 0.;
+    double bestAWCSeed = 0.;
+    double bestE0Seed = 0.;
+  };
+
+  auto FitDirectWhiteModel = [&](TGraphErrors* graph,const std::string& fitName,double fitXMin,double fitXMax)->DirectWhiteFitResult
+  {
+    DirectWhiteFitResult output;
+    if(!graph || graph->GetN() < 5) return output;
+
+    const double E0Nominal = aSeed/bSeed;
+    const std::vector<double> awcSeedValues_uA = {25.,33.,40.};
+    const std::vector<double> e0ScaleFactors = {0.50,0.75,1.00,1.25,1.50,2.00};
+
+    TF1* bestScaledFit = nullptr;
+    TFitResultPtr bestResult;
+    double bestChi2Ndf = std::numeric_limits<double>::max();
+    double bestAWCSeed = 0.;
+    double bestE0Seed = 0.;
+
+    const double poleSafety = std::max(1.,0.02*(fitXMax-fitXMin));
+
+    for(const double awcSeed_uA : awcSeedValues_uA)
+    {
+      const double q1Seed = 1000.*awcSeed_uA;
+      const double ASeedNominal = q1Seed/bSeed;
+
+      for(const double e0Scale : e0ScaleFactors)
+      {
+        const double E0Seed = E0Nominal*e0Scale;
+        if(!std::isfinite(E0Seed) || !std::isfinite(ASeedNominal)) continue;
+        if(-E0Seed > fitXMin-poleSafety && -E0Seed < fitXMax+poleSafety) continue;
+
+        double q0Numerator = 0.;
+        double q0Denominator = 0.;
+
+        for(int i = 0; i < graph->GetN(); ++i)
+        {
+          double x = 0.;
+          double y = 0.;
+          graph->GetPoint(i,x,y);
+          const double ey = graph->GetErrorY(i);
+          const double denominator = x+E0Seed;
+          if(!std::isfinite(ey) || ey <= 0. || std::abs(denominator) < 1.e-9) continue;
+          const double q0Point = y-ASeedNominal/denominator;
+          const double weight = 1./(ey*ey);
+          q0Numerator += weight*q0Point;
+          q0Denominator += weight;
+        }
+
+        if(q0Denominator <= 0.) continue;
+
+        const double q0Seed = q0Numerator/q0Denominator;
+        const double p0Seed = q0Seed/1000.;
+        const double p1Seed = ASeedNominal/1.e6;
+        const double p2Seed = E0Seed/1000.;
+
+        TF1* candidate = new TF1(Form("%s_try_AWC%.0f_E0x%.2f",fitName.c_str(),awcSeed_uA,e0Scale),"1000.*[0] + 1.e6*[1]/(x + 1000.*[2])",fitXMin,fitXMax);
+        candidate->SetParNames("q0_scaled","A_scaled","E0_scaled");
+        candidate->SetParameters(p0Seed,p1Seed,p2Seed);
+
+        if(E0Seed > 0.) candidate->SetParLimits(2,1.e-6,100.);
+        else candidate->SetParLimits(2,-100.,(-fitXMax-poleSafety)/1000.);
+
+        TFitResultPtr result = graph->Fit(candidate,"QRSN");
+        const int status = static_cast<int>(result);
+        const int ndf = candidate->GetNDF();
+        const double chi2Ndf = (ndf > 0) ? candidate->GetChisquare()/static_cast<double>(ndf) : std::numeric_limits<double>::max();
+        const double E0Fit = 1000.*candidate->GetParameter(2);
+        const bool poleSafe = !(-E0Fit > fitXMin-poleSafety && -E0Fit < fitXMax+poleSafety);
+        const bool finiteFit = std::isfinite(candidate->GetParameter(0)) && std::isfinite(candidate->GetParameter(1)) && std::isfinite(candidate->GetParameter(2)) && std::isfinite(chi2Ndf);
+
+        if(status == 0 && ndf > 0 && finiteFit && poleSafe && chi2Ndf < bestChi2Ndf)
+        {
+          if(bestScaledFit) delete bestScaledFit;
+          bestScaledFit = candidate;
+          bestResult = result;
+          bestChi2Ndf = chi2Ndf;
+          bestAWCSeed = awcSeed_uA;
+          bestE0Seed = E0Seed;
+        }
+        else
+        {
+          delete candidate;
+        }
+      }
+    }
+
+    if(!bestScaledFit) return output;
+
+    const double q0 = 1000.*bestScaledFit->GetParameter(0);
+    const double A = 1.e6*bestScaledFit->GetParameter(1);
+    const double E0 = 1000.*bestScaledFit->GetParameter(2);
+
+    const double q0Err = 1000.*bestScaledFit->GetParError(0);
+    const double AErr = 1.e6*bestScaledFit->GetParError(1);
+    const double E0Err = 1000.*bestScaledFit->GetParError(2);
+
+    TF1* canonicalFit = new TF1(fitName.c_str(),"[0]+[1]/(x+[2])",fitXMin,fitXMax);
+    canonicalFit->SetParNames("q0","A","E0");
+    canonicalFit->SetParameters(q0,A,E0);
+    canonicalFit->SetParError(0,q0Err);
+    canonicalFit->SetParError(1,AErr);
+    canonicalFit->SetParError(2,E0Err);
+    canonicalFit->SetChisquare(bestScaledFit->GetChisquare());
+    canonicalFit->SetNDF(bestScaledFit->GetNDF());
+
+    output.canonicalFit = canonicalFit;
+    output.status = 0;
+    output.covStatus = bestResult.Get() ? bestResult->CovMatrixStatus() : -1;
+    output.chi2Ndf = bestChi2Ndf;
+    output.rhoQ0A = bestResult.Get() ? bestResult->Correlation(0,1) : 0.;
+    output.rhoQ0E0 = bestResult.Get() ? bestResult->Correlation(0,2) : 0.;
+    output.rhoAE0 = bestResult.Get() ? bestResult->Correlation(1,2) : 0.;
+    output.bestAWCSeed = bestAWCSeed;
+    output.bestE0Seed = bestE0Seed;
+
+    delete bestScaledFit;
+    return output;
+  };
+
+  DirectWhiteFitResult firstFit = FitDirectWhiteModel(gr,Form("f1_whiteEnergySeededScaled_%s",prof->GetName()),fitXMinFirst,fitXMaxFirst);
+  if(!firstFit.canonicalFit) { std::cerr << "[SKIP] First scaled direct White-energy fit failed: " << prof->GetName() << std::endl; delete gr; return nullptr; }
+
+  TF1* f1 = firstFit.canonicalFit;
+
+  std::vector<double> residuals;
+  for(int i = 0; i < gr->GetN(); ++i)
+  {
+    double x = 0.;
+    double y = 0.;
+    gr->GetPoint(i,x,y);
+    residuals.push_back(y-f1->Eval(x));
+  }
+
+  double meanRes = 0.;
+  for(const auto& residual : residuals) meanRes += residual;
+  meanRes /= static_cast<double>(residuals.size());
+
+  double rmsRes = 0.;
+  for(const auto& residual : residuals) rmsRes += (residual-meanRes)*(residual-meanRes);
+  rmsRes /= static_cast<double>(residuals.size());
+  rmsRes = std::sqrt(std::max(0.,rmsRes));
+
+  std::vector<double> vxClean;
+  std::vector<double> vyClean;
+  std::vector<double> vexClean;
+  std::vector<double> veyClean;
+
+  for(int i = 0; i < gr->GetN(); ++i)
+  {
+    double x = 0.;
+    double y = 0.;
+    gr->GetPoint(i,x,y);
+    const double residual = y-f1->Eval(x);
+    const bool keep = rmsRes <= 0. || std::abs(residual-meanRes) <= outlierNSigma*rmsRes;
+    if(!keep) continue;
+    vxClean.push_back(x);
+    vyClean.push_back(y);
+    vexClean.push_back(0.);
+    veyClean.push_back(gr->GetErrorY(i));
+  }
+
+  if(vxClean.size() < 5) { std::cerr << "[SKIP] Too many outliers removed: " << prof->GetName() << std::endl; delete f1; delete gr; return nullptr; }
+
+  TGraphErrors* grClean = new TGraphErrors(vxClean.size(),vxClean.data(),vyClean.data(),vexClean.data(),veyClean.data());
+
+  const double fitXMin = *std::min_element(vxClean.begin(),vxClean.end());
+  const double fitXMax = *std::max_element(vxClean.begin(),vxClean.end());
+
+  DirectWhiteFitResult finalFit = FitDirectWhiteModel(grClean,Form("f_whiteEnergySeededScaled_%s",prof->GetName()),fitXMin,fitXMax);
+  if(!finalFit.canonicalFit) { std::cerr << "[SKIP] Final scaled direct White-energy fit failed: " << prof->GetName() << std::endl; delete grClean; delete f1; delete gr; return nullptr; }
+
+  TF1* fFinal = finalFit.canonicalFit;
+
+  const double q0 = fFinal->GetParameter(0);
+  const double A = fFinal->GetParameter(1);
+  const double E0 = fFinal->GetParameter(2);
+  const double q0Err = fFinal->GetParError(0);
+  const double AErr = fFinal->GetParError(1);
+  const double E0Err = fFinal->GetParError(2);
+  const double chi2 = fFinal->GetChisquare();
+  const int ndf = fFinal->GetNDF();
+  const double chi2Ndf = (ndf > 0) ? chi2/static_cast<double>(ndf) : 0.;
+
+  const double E0SeedNominal = aSeed/bSeed;
+  const double ASeedNominal = (1000.*33.)/bSeed;
+
+  gStyle->SetOptFit(0);
+  gStyle->SetOptStat(0);
+
+  prof->SetMarkerStyle(20);
+  prof->SetMarkerSize(0.8);
+  prof->SetMarkerColor(kBlack);
+  prof->SetLineColor(kBlack);
+
+  grClean->SetMarkerStyle(20);
+  grClean->SetMarkerSize(1.2);
+  grClean->SetMarkerColor(kRed);
+  grClean->SetLineColor(kRed);
+
+  fFinal->SetLineColor(kBlue+1);
+  fFinal->SetLineWidth(3);
+
+  double ymin = 1.e9;
+  double ymax = -1.e9;
+
+  for(int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if(prof->GetBinEntries(i) <= 0) continue;
+    const double y = prof->GetBinContent(i);
+    ymin = std::min(ymin,y);
+    ymax = std::max(ymax,y);
+  }
+
+  double margin = 0.15*(ymax-ymin);
+  if(margin <= 0.) margin = 1.;
+
+  TCanvas* c = new TCanvas(Form("c_whiteEnergySeededScaled_%s",prof->GetName()),prof->GetName(),1280,720);
+  TH1F* frame = c->DrawFrame(xminProfile,ymin-margin,xmaxProfile,ymax+margin);
+  frame->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
+  frame->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
+
+  prof->Draw("PE SAME");
+  grClean->Draw("P SAME");
+  fFinal->Draw("SAME");
+  DrawHeaderLabel(prof->GetName());
+
+  TLegend* leg = new TLegend(0.52,0.70,0.88,0.85);
+  leg->SetBorderSize(0);
+  leg->SetFillStyle(0);
+  leg->SetTextFont(42);
+  leg->SetTextSize(0.030);
+  leg->AddEntry(prof,"TProfile (all bins)","p");
+  leg->AddEntry(grClean,"Used in fit","p");
+  leg->AddEntry(fFinal,"Fit: q_{0} + A/(E+E_{0})","l");
+  leg->Draw();
+
+  TPaveText* pt = new TPaveText(0.49,0.35,0.91,0.66,"NDC");
+  pt->SetBorderSize(0);
+  pt->SetFillColor(0);
+  pt->SetFillStyle(0);
+  pt->SetTextFont(42);
+  pt->SetTextSize(0.025);
+  pt->SetTextAlign(12);
+  pt->AddText(Form("q_{0} = %.4g #pm %.2g ps",q0,q0Err));
+  pt->AddText(Form("A = %.4g #pm %.2g ps #upoint ADC",A,AErr));
+  pt->AddText(Form("E_{0} = %.4g #pm %.2g ADC",E0,E0Err));
+  pt->AddText(Form("#rho(q_{0},A) = %.3f",finalFit.rhoQ0A));
+  pt->AddText(Form("#rho(q_{0},E_{0}) = %.3f",finalFit.rhoQ0E0));
+  pt->AddText(Form("#rho(A,E_{0}) = %.3f",finalFit.rhoAE0));
+  pt->AddText(Form("#chi^{2}/ndf = %.2f/%d = %.2f",chi2,ndf,chi2Ndf));
+  pt->AddText(Form("seed: E_{0}=a/b=%.3g ADC",E0SeedNominal));
+  pt->AddText(Form("seed: A=(1000#times33 #muA)/b=%.3g ps #upoint ADC",ASeedNominal));
+  pt->Draw();
+
+  CMS_lumi(c,0,11);
+  c->Modified();
+  c->Update();
+  c->SaveAs(Form("%s/%s.png",plotdirectory.c_str(),c->GetName()));
+
+  if(saveFlag)
+  {
+    outFile->cd();
+    prof->Write();
+    gr->Write(Form("grAll_whiteEnergySeededScaled_%s",prof->GetName()));
+    grClean->Write(Form("grFit_whiteEnergySeededScaled_%s",prof->GetName()));
+    fFinal->Write();
+  }
+
+  std::cout << "[WhiteEnergySeededScaled FINAL] " << prof->GetName() << " : covStatus = " << finalFit.covStatus << ", best AWC seed = " << finalFit.bestAWCSeed << " uA, best E0 seed = " << finalFit.bestE0Seed << " ADC, LUT a = " << aSeed << ", LUT b = " << bSeed << ", q0 = " << q0 << " +/- " << q0Err << " ps, A = " << A << " +/- " << AErr << " ps*ADC, E0 = " << E0 << " +/- " << E0Err << " ADC, rho(A,E0) = " << finalFit.rhoAE0 << ", chi2/ndf = " << chi2Ndf << std::endl;
+
+  delete pt;
+  delete leg;
+  delete c;
+  delete grClean;
+  delete f1;
+  delete gr;
+
+  return fFinal;
+}
+*/
+
+
+
+// ============================================================================
+// Four-parameter White-inspired fit:
+//
+//   DeltaT_raw(E) = q0 + q1/(a + b E)
+//
+// Seeds:
+//   a_seed  = p0 from slope LUT
+//   b_seed  = p1 from slope LUT
+//   q1_seed = 1000 * AWC_seed
+//
+// with AWC_seed scanned around 33 microA.
+//
+// IMPORTANT:
+//   (q1,a,b) -> lambda*(q1,a,b) leaves the function unchanged.
+//   Therefore the fit is EXACTLY degenerate.
+//   This helper is intended as a diagnostic study of that degeneracy.
+//   a and b are NOT fixed.
+// ============================================================================
+
+TF1* FitAndSaveAmplitudeWalkProfile_White4ParSeeded(
+    TFile* outFile,
+    TProfile* prof,
+    const std::string& plotdirectory,
+    double energyMin,
+    double aSeed,
+    double bSeed,
+    int minEntriesPerBin,
+    double outlierNSigma,
+    int saveFlag)
+{
+  if(!prof)
+  {
+    std::cerr << "[SKIP] Profile null" << std::endl;
+    return nullptr;
+  }
+
+  if(prof->GetEntries() < 10)
+  {
+    std::cerr << "[SKIP] Few entries: " << prof->GetName() << std::endl;
+    return nullptr;
+  }
+
+  if(!std::isfinite(aSeed) || !std::isfinite(bSeed) || std::abs(bSeed) < 1.e-12)
+  {
+    std::cerr << "[SKIP] Invalid LUT seeds for " << prof->GetName()
+              << " : a = " << aSeed
+              << ", b = " << bSeed
+              << std::endl;
+    return nullptr;
+  }
+
+  // =====================================================
+  // Build graph from profile
+  // =====================================================
+
+  std::vector<double> vx;
+  std::vector<double> vy;
+  std::vector<double> vex;
+  std::vector<double> vey;
+
+  for(int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if(prof->GetBinEntries(i) < minEntriesPerBin) continue;
+
+    const double x = prof->GetBinCenter(i);
+    if(x < energyMin) continue;
+
+    const double y = prof->GetBinContent(i);
+    const double ey = prof->GetBinError(i);
+
+    if(!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(ey) || ey <= 0.) continue;
+
+    vx.push_back(x);
+    vy.push_back(y);
+    vex.push_back(0.);
+    vey.push_back(ey);
+  }
+
+  if(vx.size() < 6)
+  {
+    std::cerr << "[SKIP] Too few good bins for 4-parameter fit: "
+              << prof->GetName()
+              << std::endl;
+    return nullptr;
+  }
+
+  TGraphErrors* gr = new TGraphErrors(vx.size(),vx.data(),vy.data(),vex.data(),vey.data());
+
+  const double xminProfile = prof->GetXaxis()->GetXmin();
+  const double xmaxProfile = prof->GetXaxis()->GetXmax();
+  const double fitXMinFirst = *std::min_element(vx.begin(),vx.end());
+  const double fitXMaxFirst = *std::max_element(vx.begin(),vx.end());
+
+  // =====================================================
+  // Internal fit helper
+  // =====================================================
+
+  auto FitWhite4Par = [&](TGraphErrors* graph,const std::string& fitName,double fitXMin,double fitXMax)->TF1*
+  {
+    if(!graph || graph->GetN() < 6) return nullptr;
+
+    const std::vector<double> awcSeeds_uA = {25.,33.,40.};
+    const std::vector<double> ratioScaleSeeds = {0.80,1.00,1.20};
+
+    TF1* bestFit = nullptr;
+    double bestScore = std::numeric_limits<double>::max();
+    int bestStatus = 999;
+    int bestCovStatus = -1;
+    double bestAWCSeed = 0.;
+    double bestAScale = 1.;
+    double bestBScale = 1.;
+
+    for(const double awcSeed_uA : awcSeeds_uA)
+    {
+      const double q1Seed = 1000.*awcSeed_uA;
+
+      for(const double aScale : ratioScaleSeeds)
+      {
+        for(const double bScale : ratioScaleSeeds)
+        {
+          const double a0 = aSeed*aScale;
+          const double b0 = bSeed*bScale;
+
+          double q0Numerator = 0.;
+          double q0Denominator = 0.;
+
+          for(int i = 0; i < graph->GetN(); ++i)
+          {
+            double x = 0.;
+            double y = 0.;
+            graph->GetPoint(i,x,y);
+
+            const double ey = graph->GetErrorY(i);
+            const double denominator = a0+b0*x;
+
+            if(!std::isfinite(ey) || ey <= 0. || std::abs(denominator) < 1.e-9) continue;
+
+            const double q0Point = y-q1Seed/denominator;
+            const double weight = 1./(ey*ey);
+
+            q0Numerator += weight*q0Point;
+            q0Denominator += weight;
+          }
+
+          if(q0Denominator <= 0.) continue;
+
+          const double q0Seed = q0Numerator/q0Denominator;
+
+          TF1* candidate = new TF1(
+              Form("%s_try_AWC%.0f_a%.2f_b%.2f",fitName.c_str(),awcSeed_uA,aScale,bScale),
+              "[0]+[1]/([2]+[3]*x)",
+              fitXMin,
+              fitXMax);
+
+          candidate->SetParNames("q0","q1","a","b");
+          candidate->SetParameters(q0Seed,q1Seed,a0,b0);
+
+          TFitResultPtr result = graph->Fit(candidate,"QRSN");
+
+          const int status = static_cast<int>(result);
+          const int covStatus = result.Get() ? result->CovMatrixStatus() : -1;
+          const int ndf = candidate->GetNDF();
+          const double chi2 = candidate->GetChisquare();
+          const double chi2Ndf = (ndf > 0) ? chi2/static_cast<double>(ndf) : std::numeric_limits<double>::max();
+
+          const double q0 = candidate->GetParameter(0);
+          const double q1 = candidate->GetParameter(1);
+          const double a = candidate->GetParameter(2);
+          const double b = candidate->GetParameter(3);
+
+          bool denominatorSafe = true;
+
+          for(int i = 0; i < graph->GetN(); ++i)
+          {
+            double x = 0.;
+            double y = 0.;
+            graph->GetPoint(i,x,y);
+
+            if(std::abs(a+b*x) < 1.e-6)
+            {
+              denominatorSafe = false;
+              break;
+            }
+          }
+
+          const bool finiteFit =
+              std::isfinite(q0) &&
+              std::isfinite(q1) &&
+              std::isfinite(a) &&
+              std::isfinite(b) &&
+              std::isfinite(chi2Ndf) &&
+              denominatorSafe;
+
+          if(!finiteFit)
+          {
+            delete candidate;
+            continue;
+          }
+
+          // Prefer fully converged solutions, but keep finite non-zero-status
+          // solutions as diagnostic fallbacks because the exact scale
+          // degeneracy may prevent a proper covariance matrix.
+          double score = chi2Ndf;
+          if(status != 0) score += 1.e3;
+          if(covStatus < 2) score += 100.;
+
+          if(score < bestScore)
+          {
+            if(bestFit) delete bestFit;
+
+            bestFit = candidate;
+            bestScore = score;
+            bestStatus = status;
+            bestCovStatus = covStatus;
+            bestAWCSeed = awcSeed_uA;
+            bestAScale = aScale;
+            bestBScale = bScale;
+          }
+          else
+          {
+            delete candidate;
+          }
+        }
+      }
+    }
+
+    if(!bestFit)
+    {
+      std::cerr << "[White4Par] No finite solution for "
+                << fitName
+                << std::endl;
+      return nullptr;
+    }
+
+    TF1* outputFit = dynamic_cast<TF1*>(bestFit->Clone(fitName.c_str()));
+
+    std::cout << "[White4Par] " << fitName
+              << " : best seed AWC = " << bestAWCSeed << " uA"
+              << ", a-scale = " << bestAScale
+              << ", b-scale = " << bestBScale
+              << ", fitStatus = " << bestStatus
+              << ", covStatus = " << bestCovStatus
+              << std::endl;
+
+    delete bestFit;
+    return outputFit;
+  };
+
+  // =====================================================
+  // First fit
+  // =====================================================
+
+  TF1* f1 = FitWhite4Par(
+      gr,
+      Form("f1_white4Par_%s",prof->GetName()),
+      fitXMinFirst,
+      fitXMaxFirst);
+
+  if(!f1)
+  {
+    std::cerr << "[SKIP] First White 4-parameter fit failed: "
+              << prof->GetName()
+              << std::endl;
+
+    delete gr;
+    return nullptr;
+  }
+
+  // =====================================================
+  // Residual-based cleaning
+  // =====================================================
+
+  std::vector<double> residuals;
+
+  for(int i = 0; i < gr->GetN(); ++i)
+  {
+    double x = 0.;
+    double y = 0.;
+    gr->GetPoint(i,x,y);
+
+    residuals.push_back(y-f1->Eval(x));
+  }
+
+  double meanRes = 0.;
+
+  for(const auto& residual : residuals)
+    meanRes += residual;
+
+  meanRes /= static_cast<double>(residuals.size());
+
+  double rmsRes = 0.;
+
+  for(const auto& residual : residuals)
+    rmsRes += (residual-meanRes)*(residual-meanRes);
+
+  rmsRes /= static_cast<double>(residuals.size());
+  rmsRes = std::sqrt(std::max(0.,rmsRes));
+
+  std::vector<double> vxClean;
+  std::vector<double> vyClean;
+  std::vector<double> vexClean;
+  std::vector<double> veyClean;
+
+  for(int i = 0; i < gr->GetN(); ++i)
+  {
+    double x = 0.;
+    double y = 0.;
+    gr->GetPoint(i,x,y);
+
+    const double residual = y-f1->Eval(x);
+
+    const bool keep =
+        rmsRes <= 0. ||
+        std::abs(residual-meanRes) <= outlierNSigma*rmsRes;
+
+    if(!keep) continue;
+
+    vxClean.push_back(x);
+    vyClean.push_back(y);
+    vexClean.push_back(0.);
+    veyClean.push_back(gr->GetErrorY(i));
+  }
+
+  if(vxClean.size() < 6)
+  {
+    std::cerr << "[SKIP] Too many outliers removed: "
+              << prof->GetName()
+              << std::endl;
+
+    delete f1;
+    delete gr;
+    return nullptr;
+  }
+
+  TGraphErrors* grClean = new TGraphErrors(
+      vxClean.size(),
+      vxClean.data(),
+      vyClean.data(),
+      vexClean.data(),
+      veyClean.data());
+
+  const double fitXMin =
+      *std::min_element(vxClean.begin(),vxClean.end());
+
+  const double fitXMax =
+      *std::max_element(vxClean.begin(),vxClean.end());
+
+  // =====================================================
+  // Final fit
+  // =====================================================
+
+  TF1* fFinal = FitWhite4Par(
+      grClean,
+      Form("f_white4Par_%s",prof->GetName()),
+      fitXMin,
+      fitXMax);
+
+  if(!fFinal)
+  {
+    std::cerr << "[SKIP] Final White 4-parameter fit failed: "
+              << prof->GetName()
+              << std::endl;
+
+    delete grClean;
+    delete f1;
+    delete gr;
+    return nullptr;
+  }
+
+  TFitResultPtr finalResult = grClean->Fit(fFinal,"QRSN");
+
+  const int fitStatus = static_cast<int>(finalResult);
+  const int covStatus =
+      finalResult.Get() ? finalResult->CovMatrixStatus() : -1;
+
+  const double q0 = fFinal->GetParameter(0);
+  const double q1 = fFinal->GetParameter(1);
+  const double a = fFinal->GetParameter(2);
+  const double b = fFinal->GetParameter(3);
+
+  const double q0Err = fFinal->GetParError(0);
+  const double q1Err = fFinal->GetParError(1);
+  const double aErr = fFinal->GetParError(2);
+  const double bErr = fFinal->GetParError(3);
+
+  const double chi2 = fFinal->GetChisquare();
+  const int ndf = fFinal->GetNDF();
+  const double chi2Ndf =
+      (ndf > 0) ? chi2/static_cast<double>(ndf) : 0.;
+
+  const double rhoQ1A =
+      finalResult.Get() ? finalResult->Correlation(1,2) : 0.;
+
+  const double rhoQ1B =
+      finalResult.Get() ? finalResult->Correlation(1,3) : 0.;
+
+  const double rhoAB =
+      finalResult.Get() ? finalResult->Correlation(2,3) : 0.;
+
+  const double fittedAWC_uA = q1/1000.;
+  const double fittedE0 = (std::abs(b) > 1.e-12) ? a/b : std::numeric_limits<double>::quiet_NaN();
+  const double fittedA = (std::abs(b) > 1.e-12) ? q1/b : std::numeric_limits<double>::quiet_NaN();
+
+  // =====================================================
+  // Style
+  // =====================================================
+
+  gStyle->SetOptFit(0);
+  gStyle->SetOptStat(0);
+
+  prof->SetMarkerStyle(20);
+  prof->SetMarkerSize(0.8);
+  prof->SetMarkerColor(kBlack);
+  prof->SetLineColor(kBlack);
+
+  grClean->SetMarkerStyle(20);
+  grClean->SetMarkerSize(1.2);
+  grClean->SetMarkerColor(kRed);
+  grClean->SetLineColor(kRed);
+
+  fFinal->SetLineColor(kBlue+1);
+  fFinal->SetLineWidth(3);
+
+  double ymin = 1.e9;
+  double ymax = -1.e9;
+
+  for(int i = 1; i <= prof->GetNbinsX(); ++i)
+  {
+    if(prof->GetBinEntries(i) <= 0) continue;
+
+    const double y = prof->GetBinContent(i);
+
+    ymin = std::min(ymin,y);
+    ymax = std::max(ymax,y);
+  }
+
+  double margin = 0.15*(ymax-ymin);
+
+  if(margin <= 0.) margin = 1.;
+
+  // =====================================================
+  // Canvas
+  // =====================================================
+
+  TCanvas* c = new TCanvas(
+      Form("c_white4Par_%s",prof->GetName()),
+      prof->GetName(),
+      1280,
+      720);
+
+  TH1F* frame = c->DrawFrame(
+      xminProfile,
+      ymin-margin,
+      xmaxProfile,
+      ymax+margin);
+
+  frame->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
+  frame->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
+
+  prof->Draw("PE SAME");
+  grClean->Draw("P SAME");
+  fFinal->Draw("SAME");
+
+  DrawHeaderLabel(prof->GetName());
+
+  TLegend* leg = new TLegend(0.50,0.72,0.89,0.86);
+
+  leg->SetBorderSize(0);
+  leg->SetFillStyle(0);
+  leg->SetTextFont(42);
+  leg->SetTextSize(0.029);
+
+  leg->AddEntry(prof,"TProfile (all bins)","p");
+  leg->AddEntry(grClean,"Used in fit","p");
+  leg->AddEntry(fFinal,"Fit: q_{0}+q_{1}/(a+bE)","l");
+
+  leg->Draw();
+
+  TPaveText* pt = new TPaveText(0.48,0.35,0.91,0.69,"NDC");
+
+  pt->SetBorderSize(0);
+  pt->SetFillColor(0);
+  pt->SetFillStyle(0);
+  pt->SetTextFont(42);
+  pt->SetTextSize(0.024);
+  pt->SetTextAlign(12);
+
+  pt->AddText(Form("q_{0} = %.4g #pm %.2g ps",q0,q0Err));
+  pt->AddText(Form("q_{1} = %.4g #pm %.2g",q1,q1Err));
+  pt->AddText(Form("a = %.4g #pm %.2g #muA/ns",a,aErr));
+  pt->AddText(Form("b = %.4g #pm %.2g #muA/(ns #upoint ADC)",b,bErr));
+  pt->AddText(Form("q_{1}/1000 = %.3f #muA",fittedAWC_uA));
+  pt->AddText(Form("a/b = %.3f ADC",fittedE0));
+  pt->AddText(Form("q_{1}/b = %.3g ps #upoint ADC",fittedA));
+  pt->AddText(Form("#rho(q_{1},a) = %.3f",rhoQ1A));
+  pt->AddText(Form("#rho(q_{1},b) = %.3f",rhoQ1B));
+  pt->AddText(Form("#rho(a,b) = %.3f",rhoAB));
+  pt->AddText(Form("status = %d, covStatus = %d",fitStatus,covStatus));
+  pt->AddText(Form("#chi^{2}/ndf = %.2f/%d = %.2f",chi2,ndf,chi2Ndf));
+
+  pt->Draw();
+
+  CMS_lumi(c,0,11);
+
+  c->Modified();
+  c->Update();
+
+  c->SaveAs(
+      Form("%s/%s.png",
+           plotdirectory.c_str(),
+           c->GetName()));
+
+  // =====================================================
+  // Save
+  // =====================================================
+
+  if(saveFlag)
+  {
+    outFile->cd();
+
+    prof->Write();
+
+    gr->Write(
+        Form("grAll_white4Par_%s",
+             prof->GetName()));
+
+    grClean->Write(
+        Form("grFit_white4Par_%s",
+             prof->GetName()));
+
+    fFinal->Write();
+  }
+
+  // =====================================================
+  // Terminal summary
+  // =====================================================
+
+  std::cout
+      << "[White4Par FINAL] "
+      << prof->GetName()
+      << "\n  seed a          = " << aSeed
+      << "\n  seed b          = " << bSeed
+      << "\n  fitStatus       = " << fitStatus
+      << "\n  covStatus       = " << covStatus
+      << "\n  q0              = " << q0 << " +/- " << q0Err
+      << "\n  q1              = " << q1 << " +/- " << q1Err
+      << "\n  a               = " << a << " +/- " << aErr
+      << "\n  b               = " << b << " +/- " << bErr
+      << "\n  q1/1000 [uA]    = " << fittedAWC_uA
+      << "\n  a/b [ADC]       = " << fittedE0
+      << "\n  q1/b [ps*ADC]   = " << fittedA
+      << "\n  rho(q1,a)       = " << rhoQ1A
+      << "\n  rho(q1,b)       = " << rhoQ1B
+      << "\n  rho(a,b)        = " << rhoAB
+      << "\n  chi2/ndf        = " << chi2Ndf
+      << std::endl;
+
+  delete pt;
+  delete leg;
+  delete c;
+  delete grClean;
+  delete f1;
+  delete gr;
+
+  return fFinal;
+}
+

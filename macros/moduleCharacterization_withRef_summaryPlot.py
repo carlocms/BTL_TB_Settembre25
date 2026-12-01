@@ -34,7 +34,7 @@ input_label = args.inputLabel
 print(" - Input label: ", input_label)
 if args.outFolder == None:
     args.outFolder = args.inputLabel        
-inputdir = f'{eos_path}/plots/'
+inputdir = f'{eos_path}/plots/PKU_AA_83/refCharacterization/base/'
 outFileName = f"{inputdir}/summaryPlots_withRef_{args.outFolder}.root"
 plotdir = f"{plotdir}/{args.outFolder}/summaryPlots_withRef/"
 os.makedirs(plotdir, exist_ok=True)
