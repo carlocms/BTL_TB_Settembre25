@@ -1,0 +1,35 @@
+PKU AA (FE4587), config 83; uncorrected DUT tL-tR fits
+Threshold: 12 DAC
+Vov: 3 V
+Energy bin: 1
+Baseline REF: 7
+Valid fits: 256/256
+REF 07 input is the original file outside REF_07; verify provenance.
+Nominal DUT graph: vertical bars = Gaussian sigma. REF scan: mean fit errors.
+Slope fits use inverse variance weights from Gaussian mean errors, assume independence, no chi2 rescaling. Identical complete fit ranges required; numerical validity does not certify fit quality.
+Centered graph subtracts each DUT bar's baseline mean; no error bars (shared baseline correlations).
+RMS across DUT bars uses denominator 16, complete REF rows only. Blank fields mean unavailable.
+REF 0: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_00/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_00.root, valid=16/16
+REF 1: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_01/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_01.root, valid=16/16
+REF 2: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_02/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_02.root, valid=16/16
+REF 3: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_03/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_03.root, valid=16/16
+REF 4: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_04/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_04.root, valid=16/16
+REF 5: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_05/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_05.root, valid=16/16
+REF 6: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_06/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_06.root, valid=16/16
+REF 7: plots/PKU_AA_83/refCharacterization/Offset_studies/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C.root, valid=16/16
+REF 8: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_08/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_08.root, valid=16/16
+REF 9: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_09/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_09.root, valid=16/16
+REF 10: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_10/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_10.root, valid=16/16
+REF 11: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_11/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_11.root, valid=16/16
+REF 12: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_12/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_12.root, valid=16/16
+REF 13: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_13/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_13.root, valid=16/16
+REF 14: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_14/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_14.root, valid=16/16
+REF 15: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_15/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_15.root, valid=16/16
+Baseline mean [ps]: -73.1849047405
+Baseline RMS [ps]: 232.797220031
+Baseline peak-to-peak [ps]: 887.635417066
+Valid slopes: 16/16
+Mean slope [ps/REF bar]: 72.1012030365
+Slope RMS [ps/REF bar]: 0.846291382412
+Slope min/max: 69.5217166141 73.2715682067
+Direct LR mean shift REF 11 - REF 4 [ps]: 510.50447346

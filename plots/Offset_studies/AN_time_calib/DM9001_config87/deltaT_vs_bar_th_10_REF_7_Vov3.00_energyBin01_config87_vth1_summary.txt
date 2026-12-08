@@ -1,0 +1,10 @@
+Input ROOT file: plots/DM9001_config_87/refCharacterization/moduleCharacterization_step2_DM9001_CATD_config87_Vov3.00_T18C.root
+DUT: DM9001 (FE3904), Cat. D, config 87
+REF bar (user-supplied): 7
+Threshold discriminator: T1
+Threshold [DAC]: 10
+Vov [V]: 3.000000
+Energy bin: 1
+Vertical bars: Gaussian sigma
+L: N=16, average [ps]=1466.503607, RMS [ps]=237.991841, min [ps]=1053.900247 (bar 2), max [ps]=1882.847088 (bar 15), peak-to-peak [ps]=828.946841
+R: N=16, average [ps]=1782.154057, RMS [ps]=318.456846, min [ps]=1260.245740 (bar 4), max [ps]=2275.298646 (bar 14), peak-to-peak [ps]=1015.052906

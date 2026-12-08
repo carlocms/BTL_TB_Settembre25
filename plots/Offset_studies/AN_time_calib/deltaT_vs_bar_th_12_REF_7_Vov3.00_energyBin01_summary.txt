@@ -1,0 +1,9 @@
+Input ROOT file: plots/PKU_AA_83/refCharacterization/Offset_studies/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C.root
+DUT: PKU AA (FE4587), config 83
+REF bar (user-supplied): 7
+Threshold [DAC]: 12
+Vov [V]: 3.000000
+Energy bin: 1
+Vertical bars: Gaussian sigma
+L: N=16, average [ps]=1554.801413, RMS [ps]=243.001431, min [ps]=1131.040703 (bar 2), max [ps]=2001.650970 (bar 15), peak-to-peak [ps]=870.610266
+R: N=16, average [ps]=1632.337571, RMS [ps]=333.992385, min [ps]=1074.805384 (bar 4), max [ps]=2154.552847 (bar 14), peak-to-peak [ps]=1079.747463

@@ -63,6 +63,15 @@ SigmaResult ilTriangoloNo(float sigma12, float sigma23, float sigma13, float sig
 TH1F* AutoRebinAndRange(TH1F* h, double nSigma = 5.);
 void  AutoRangeRMS(TH1F* h, double nSigma = 5.);
 
+
+// =====================================================
+// Common CMS plot style
+// =====================================================
+
+void ApplyCMSPlotStyle(TCanvas* c,bool is2D = false);
+void SaveCMSPlot(TCanvas* c,const std::string& plotdirectory, const std::string& objectName,bool savePDF = false);
+void DrawCMSFitSummary(TF1* fit,const char* fitLabel = "Fit",double entries = -1.);
+   
 void SaveHistoToCanvas(TFile* outFile, TH1F* histo, const std::string& plotdirectory);
 void SaveHisto2ToCanvas(TFile* outFile, TH2* histo, const std::string& plotdirectory);
 void SaveProfileToCanvas(TFile* outFile, TProfile* prof, const std::string& plotdirectory);

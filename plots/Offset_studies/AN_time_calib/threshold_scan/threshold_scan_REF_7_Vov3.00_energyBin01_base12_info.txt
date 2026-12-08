@@ -1,0 +1,14 @@
+Input: plots/PKU_AA_83/refCharacterization/Offset_studies/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C.root
+DUT: PKU AA (FE4587), config 83
+REF bar (user-supplied, verify provenance): 7
+Vov [V]: 3
+Energy bin: 1
+Baseline [DAC]: 12
+Graph vertical bars: Gaussian sigma
+Threshold rows are equally spaced categories.
+RMS-vs-bar graph errors: not displayed
+Threshold settings [DAC]: 7 8 9 10 11 12 13 18 25 32
+Valid fits: 320/320
+Absolute Z range [ps]: 1000 to 2200
+Relative Z range [ps]: -10 to 10
+Statistics with N<16 refer to incomplete sets; compare only matched channels.

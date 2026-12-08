@@ -320,6 +320,7 @@ int main(int argc, char** argv)
 	  for(int iBar = 0; iBar < int(channelMapping.size())/2; ++iBar) {
 	    int chL_iext = channelMapping[iBar*2+0] + REFasic*32;
 	    int chR_iext = channelMapping[iBar*2+1] + REFasic*32;
+	    if(channelIdx[chL_iext] < 0 || channelIdx[chR_iext] < 0) continue;
 	    float energyL_iext = (*energy)[channelIdx[chL_iext]];              
 	    float energyR_iext = (*energy)[channelIdx[chR_iext]]; 
 	    float totL_iext    = 0.001*(*tot)[channelIdx[chL_iext]];              

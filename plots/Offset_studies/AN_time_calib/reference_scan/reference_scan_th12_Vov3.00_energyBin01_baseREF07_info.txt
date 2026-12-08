@@ -1,0 +1,26 @@
+DUT PKU AA (FE4587), config 83
+Threshold [DAC]: 12
+Vov [V]: 3
+Energy bin: 1
+Baseline REF: 7
+Valid fits: 512/512
+REF 07 uses the original file outside REF_07. Verify selection provenance.
+Global statistics and centered overlays require all 16 channels of the relevant side. Centered residuals require complete baseline and comparison sides. Blank CSV fields denote unavailable quantities.
+Absolute graph vertical bars: Gaussian sigma. Other graphs show descriptive estimates without error bars.
+Common/differential are combinations of fitted means, not separate fits to event-level sums/differences. Common includes reference electronics and geometry.
+REF 0 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_00/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_00.root open=1
+REF 1 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_01/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_01.root open=1
+REF 2 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_02/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_02.root open=1
+REF 3 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_03/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_03.root open=1
+REF 4 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_04/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_04.root open=1
+REF 5 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_05/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_05.root open=1
+REF 6 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_06/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_06.root open=1
+REF 7 file: plots/PKU_AA_83/refCharacterization/Offset_studies/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C.root open=1
+REF 8 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_08/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_08.root open=1
+REF 9 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_09/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_09.root open=1
+REF 10 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_10/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_10.root open=1
+REF 11 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_11/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_11.root open=1
+REF 12 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_12/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_12.root open=1
+REF 13 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_13/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_13.root open=1
+REF 14 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_14/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_14.root open=1
+REF 15 file: plots/PKU_AA_83/refCharacterization/Offset_studies/REF_15/moduleCharacterization_step2_PKU_AA_config83_Vov3.00_T18C_REF_15.root open=1

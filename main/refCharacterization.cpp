@@ -29,7 +29,7 @@
 int main(int argc, char** argv)
 {
   setTDRStyle();
-  gStyle->SetOptStat(1111);
+  //gStyle->SetOptStat(1111);
   gErrorIgnoreLevel = kError;
   typedef std::numeric_limits<double> dbl;
   std::cout.precision(dbl::max_digits10);
@@ -202,12 +202,24 @@ std::map<double,TF1*>  f_deltaT_tLRef_tRRef_cor;
   
   // - vars
   TH1F* histo;
-  int nbins = 400;
-  int nbinsProf = 50;
-  int nbins2d = 100;
-  float minT = -3.0e3;
-  float maxT = 0.;
+  //int nbins = 400;
+  //int nbinsProf = 50;
+  //int nbins2d = 100;
+  //float minT = -3.0e3;
+  //float maxT = 0.;
+int nbins = 400;
+int nbinsProf = 50;
+int nbins2d = 100;
 
+// REF - DUT time distributions [ps]
+const int nbinsDeltaT = 800;
+const float minT = -5000.;
+const float maxT =  1000.;
+
+// L-R time distributions [ps]
+const int nbinsDeltaTLR = 800;
+const float minTLR = -2000.;
+const float maxTLR =  2000.;
   
   // ====================================
   // - 1st LOOP -
@@ -355,8 +367,8 @@ std::map<double,TF1*>  f_deltaT_tLRef_tRRef_cor;
 	      h2_eAveDut_vs_eLRef[index2] = new TH2F(Form("h2_eAveDut_vs_eLRef_%s",labelLR_energyBin.c_str()), ";energy_{L}^{REF};energy_{avg}^{DUT};Events", nbins2d, 0, 1024, nbins2d,0,1024);
 	      h2_eAveDut_vs_eRRef[index2] = new TH2F(Form("h2_eAveDut_vs_eRRef_%s",labelLR_energyBin.c_str()), ";energy_{R}^{REF};energy_{avg}^{DUT};Events", nbins2d, 0, 1024, nbins2d,0,1024);
 
-	      h1_deltaT_tLRef_tAve[index2] = new TH1F(Form("h1_deltaT_tLRef_tAve_%s",labelLR_energyBin.c_str()), ";t_{L}^{REF} - t_{avg}^{DUT}; Events", nbins, minT,maxT);
-	      h1_deltaT_tRRef_tAve[index2] = new TH1F(Form("h1_deltaT_tRRef_tAve_%s",labelLR_energyBin.c_str()), ";t_{R}^{REF} - t_{avg}^{DUT}; Events", nbins, minT,maxT);
+	      h1_deltaT_tLRef_tAve[index2] = new TH1F(Form("h1_deltaT_tLRef_tAve_%s",labelLR_energyBin.c_str()), ";t_{L}^{REF} - t_{avg}^{DUT}; Events", nbinsDeltaT, minT,maxT);
+	      h1_deltaT_tRRef_tAve[index2] = new TH1F(Form("h1_deltaT_tRRef_tAve_%s",labelLR_energyBin.c_str()), ";t_{R}^{REF} - t_{avg}^{DUT}; Events", nbinsDeltaT, minT,maxT);
 
 	      p1_deltaT_tLRef_tAve_vs_eLRef[index2] = new TProfile(Form("p1_deltaT_tLRef_tAve_vs_eLRef_%s",labelLR_energyBin.c_str()),";energy_{L}^{REF};t_{L}^{REF} - t_{avg}",nbinsProf,0,1024);
 	      p1_deltaT_tRRef_tAve_vs_eRRef[index2] = new TProfile(Form("p1_deltaT_tRRef_tAve_vs_eRRef_%s",labelLR_energyBin.c_str()),";energy_{R}^{REF};t_{R}^{REF} - t_{avg}",nbinsProf,0,1024);
@@ -469,9 +481,9 @@ if (anEvent->barID == fixedAmpBar)
       new TH1F(
         Form("h1_deltaT_tLRef_tRRef_cor_%s", label.c_str()),
         ";t_{L}^{REF,corr} - t_{R}^{REF,corr} [ps];Events",
-        nbins,
-        -1000.,
-        1000.
+        nbinsDeltaTLR,
+        minTLR,
+        maxTLR
       );
   }
 

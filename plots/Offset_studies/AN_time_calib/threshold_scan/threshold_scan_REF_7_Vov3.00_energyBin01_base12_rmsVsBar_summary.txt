@@ -1,0 +1,6 @@
+Requested threshold settings: 10
+RMS: population standard deviation of Gaussian means over threshold settings (equal weights, denominator N).
+Only channels with all requested fits and at least two thresholds are included.
+Optional RMS errors: first-order propagation assuming independent fit means; correlations not included.
+L: N_complete=16/16, average RMS [ps]=1.866493, min RMS [ps]=1.127195 (bar 8), max RMS [ps]=3.765645 (bar 14)
+R: N_complete=16/16, average RMS [ps]=1.613956, min RMS [ps]=0.930516 (bar 7), max RMS [ps]=2.212304 (bar 13)

@@ -1,0 +1,10 @@
+Input ROOT file: plots/DM9003_config_84/refCharacterization/moduleCharacterization_step2_DM9003_CATR_config84_Vov3.00_T18C.root
+DUT: DM9003 (FE3959), Cat. R, config 84
+REF bar (user-supplied): 7
+Threshold discriminator: T1
+Threshold [DAC]: 10
+Vov [V]: 3.000000
+Energy bin: 1
+Vertical bars: Gaussian sigma
+L: N=16, average [ps]=1625.720405, RMS [ps]=229.998448, min [ps]=1201.750458 (bar 2), max [ps]=2025.187523 (bar 15), peak-to-peak [ps]=823.437065
+R: N=16, average [ps]=1765.183375, RMS [ps]=319.402437, min [ps]=1234.197283 (bar 4), max [ps]=2281.536973 (bar 14), peak-to-peak [ps]=1047.339690

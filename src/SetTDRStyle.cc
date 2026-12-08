@@ -1,4 +1,5 @@
 #include "interface/SetTDRStyle.h"
+#include "TColor.h"
 
 
 
@@ -14,8 +15,8 @@ void setTDRStyle() {
 // For the canvas:
   tdrStyle->SetCanvasBorderMode(0);
   tdrStyle->SetCanvasColor(kWhite);
-  tdrStyle->SetCanvasDefH(600); //Height of canvas
-  tdrStyle->SetCanvasDefW(600); //Width of canvas
+  tdrStyle->SetCanvasDefH(700); //Height of canvas
+  tdrStyle->SetCanvasDefW(800); //Width of canvas
   tdrStyle->SetCanvasDefX(0);   //POsition on screen
   tdrStyle->SetCanvasDefY(0);
 
@@ -41,24 +42,24 @@ void setTDRStyle() {
 // For the histo:
   // tdrStyle->SetHistFillColor(1);
   // tdrStyle->SetHistFillStyle(0);
-  tdrStyle->SetHistLineColor(1);
-  tdrStyle->SetHistLineStyle(0);
-  tdrStyle->SetHistLineWidth(1);
+  tdrStyle->SetHistLineColor(kBlack);
+  tdrStyle->SetHistLineStyle(1);
+  tdrStyle->SetHistLineWidth(2);
   // tdrStyle->SetLegoInnerR(Float_t rad = 0.5);
   // tdrStyle->SetNumberContours(Int_t number = 20);
 
   tdrStyle->SetEndErrorSize(2);
   // tdrStyle->SetErrorMarker(20);
   //tdrStyle->SetErrorX(0.);
-  
+  tdrStyle->SetMarkerSize(0.9);  
   tdrStyle->SetMarkerStyle(20);
   
 //For the fit/function:
-  tdrStyle->SetOptFit(1);
+  tdrStyle->SetOptFit(0);
   tdrStyle->SetFitFormat("5.4g");
-  tdrStyle->SetFuncColor(2);
+  tdrStyle->SetFuncColor(kRed+1);
   tdrStyle->SetFuncStyle(1);
-  tdrStyle->SetFuncWidth(1);
+  tdrStyle->SetFuncWidth(2);
 
 //For the date:
   tdrStyle->SetOptDate(0);
@@ -81,10 +82,10 @@ void setTDRStyle() {
   // tdrStyle->SetStatY(Float_t y = 0);
 
 // Margins:
-  tdrStyle->SetPadTopMargin(0.06);
+  tdrStyle->SetPadTopMargin(0.08);
   tdrStyle->SetPadBottomMargin(0.13);
   tdrStyle->SetPadLeftMargin(0.16);
-  tdrStyle->SetPadRightMargin(0.20);
+  tdrStyle->SetPadRightMargin(0.05);
 
 // For the Global title:
 
@@ -103,13 +104,13 @@ void setTDRStyle() {
 
 // For the axis titles:
 
-  tdrStyle->SetTitleColor(1, "XYZ");
+  tdrStyle->SetTitleColor(kBlack, "XYZ");
   tdrStyle->SetTitleFont(42, "XYZ");
-  tdrStyle->SetTitleSize(0.06, "XYZ");
+  tdrStyle->SetTitleSize(0.050, "XYZ");
   // tdrStyle->SetTitleXSize(Float_t size = 0.02); // Another way to set the size?
   // tdrStyle->SetTitleYSize(Float_t size = 0.02);
-  tdrStyle->SetTitleXOffset(0.9);
-  tdrStyle->SetTitleYOffset(1.30);
+  tdrStyle->SetTitleXOffset(1.10);
+  tdrStyle->SetTitleYOffset(1.40);
   tdrStyle->SetTitleOffset(1.25,"Z");
   // tdrStyle->SetTitleOffset(1.1, "Y"); // Another way to set the Offset
 
@@ -126,8 +127,8 @@ void setTDRStyle() {
   tdrStyle->SetStripDecimals(kTRUE);
   tdrStyle->SetTickLength(0.03, "XYZ");
   tdrStyle->SetNdivisions(510, "XYZ");
-  // tdrStyle->SetPadTickX(1);  // To get tick marks on the opposite side of the frame
-  // tdrStyle->SetPadTickY(1);
+  tdrStyle->SetPadTickX(1);  // To get tick marks on the opposite side of the frame
+  tdrStyle->SetPadTickY(1);
 
 // Change for log plots:
   tdrStyle->SetOptLogx(0);
@@ -149,9 +150,19 @@ void setTDRStyle() {
   // tdrStyle->SetHistMinimumZero(kTRUE);
 
   tdrStyle->SetHatchesLineWidth(5);
-  tdrStyle->SetHatchesSpacing(0.05);
-  
+  tdrStyle->SetHatchesSpacing(0.05); 
   tdrStyle->SetPaintTextFormat(".1f");
   
+// Legends:
+  tdrStyle->SetLegendBorderSize(0);
+  tdrStyle->SetLegendFillColor(kWhite);
+  tdrStyle->SetLegendFont(42);
+  tdrStyle->SetLegendTextSize(0.030);
+
+// Common color palette for 2D histograms:
+  tdrStyle->SetPalette(kBird);
+  tdrStyle->SetNumberContours(50);
+
   tdrStyle->cd();
 }
+

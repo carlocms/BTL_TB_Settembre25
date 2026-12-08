@@ -5,7 +5,9 @@
 #include "TFitResultPtr.h"
 #include "TMatrixDSym.h"
 #include <TPaveStats.h>
+#include "TColor.h"
 
+#include <filesystem>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -14,6 +16,36 @@
 #include <sstream>
 #include <string>
 
+
+namespace
+{
+    class ScopedCMSStats
+    {
+    public:
+
+        ScopedCMSStats()
+            : oldOptFit_(gStyle->GetOptFit()),
+              oldOptStat_(gStyle->GetOptStat())
+        {
+            gStyle->SetOptFit(0);
+            gStyle->SetOptStat(0);
+        }
+
+        ~ScopedCMSStats()
+        {
+            gStyle->SetOptFit(oldOptFit_);
+            gStyle->SetOptStat(oldOptStat_);
+        }
+
+    private:
+
+        int oldOptFit_;
+        int oldOptStat_;
+    };
+}
+
+
+
 SigmaResult ilTriangoloNo(float sigma12, float sigma23, float sigma13, float sigmaCorr) {
   SigmaResult res;
   res.sRef = sqrt(0.5 * (sigma12*sigma12 + sigma13*sigma13 - sigma23*sigma23 - sigmaCorr*sigmaCorr));
@@ -21,6 +53,282 @@ SigmaResult ilTriangoloNo(float sigma12, float sigma23, float sigma13, float sig
   res.sR = sqrt(0.5 * (sigma13*sigma13 + sigma23*sigma23 - sigma12*sigma12) - sigmaCorr*sigmaCorr);
   return res;
 }
+
+
+
+
+// =====================================================
+// Common CMS canvas style
+// =====================================================
+void ApplyCMSPlotStyle(TCanvas* c, bool is2D)
+{
+    if (!c) return;
+
+    c->cd();
+
+    // Canvas and frame
+    c->SetFillColor(kWhite);
+    c->SetBorderMode(0);
+    c->SetFrameBorderMode(0);
+    c->SetFrameFillColor(kWhite);
+
+    // Canvas margins
+    c->SetLeftMargin(0.16);
+    c->SetRightMargin(is2D ? 0.18 : 0.05);
+    c->SetTopMargin(0.08);
+    c->SetBottomMargin(0.13);
+
+    // Tick marks on all sides
+    c->SetTicks(1,1);
+
+    // No grid
+    c->SetGridx(false);
+    c->SetGridy(false);
+}
+
+
+
+// =====================================================
+// Draw CMS labels and save the canvas
+// =====================================================
+
+
+// =====================================================
+// Draw CMS labels and save the canvas
+// =====================================================
+
+void SaveCMSPlot(
+    TCanvas* c,
+    const std::string& plotdirectory,
+    const std::string& objectName,
+    bool savePDF)
+{
+    if (!c) return;
+
+    c->cd();
+    c->Modified();
+    c->Update();
+/*
+    // Save the original CMS_lumi settings
+    const TString oldCmsText = cmsText;
+    const TString oldLumiText = lumi_sqrtS;
+
+    const bool oldWriteExtraText = writeExtraText;
+
+    const float oldCmsTextSize = cmsTextSize;
+    const float oldLumiTextSize = lumiTextSize;
+    const float oldLumiTextOffset = lumiTextOffset;
+    const float oldRelPosX = relPosX;
+
+    // -------------------------------------------------
+    // CMS labels outside the frame
+    // -------------------------------------------------
+
+    cmsText =
+        "#font[61]{CMS} "
+        "#font[52]{#scale[0.76]{Private Work}}";
+
+    lumi_sqrtS = "BTL Test Beam";
+
+    // Private Work is already included in cmsText
+    writeExtraText = false;
+
+    // Text sizes relative to the top margin
+    cmsTextSize = 0.75;
+    lumiTextSize = 0.60;
+    lumiTextOffset = 0.25;
+
+    // iPeriod = 0: BTL Test Beam
+    // iPosX   = 0: outside the frame
+    CMS_lumi(c, 0, 0);
+*/
+
+        // Save the original CMS_lumi settings
+    const TString oldCmsText   = cmsText;
+    const TString oldExtraText = extraText;
+    const TString oldLumiText  = lumi_sqrtS;
+
+    const bool  oldWriteExtraText    = writeExtraText;
+    const float oldCmsTextSize       = cmsTextSize;
+    const float oldLumiTextSize      = lumiTextSize;
+    const float oldLumiTextOffset    = lumiTextOffset;
+    const float oldRelPosX           = relPosX;
+    const float oldExtraOverCmsTextSize = extraOverCmsTextSize;
+    const int   oldCmsTextFont       = cmsTextFont;
+    const int   oldExtraTextFont     = extraTextFont;
+
+    // -------------------------------------------------
+    // CMS labels outside the frame
+    // -------------------------------------------------
+    cmsText = "CMS";
+    cmsTextFont = 61;
+
+    writeExtraText = true;
+    extraText = "Private Work";
+    extraTextFont = 52;
+    extraOverCmsTextSize = 0.76;
+
+    lumi_sqrtS = "BTL Test Beam";
+
+    cmsTextSize    = 0.72;
+    lumiTextSize   = 0.50;
+    lumiTextOffset = 0.12;
+    relPosX        = 0.015;
+
+    // iPeriod = 0  -> uses lumi_sqrtS
+    // iPosX   = 0  -> text outside the frame
+    CMS_lumi(c, 0, 0);
+
+    // Restore original CMS_lumi settings
+    cmsText              = oldCmsText;
+    extraText            = oldExtraText;
+    lumi_sqrtS           = oldLumiText;
+    writeExtraText       = oldWriteExtraText;
+    cmsTextSize          = oldCmsTextSize;
+    lumiTextSize         = oldLumiTextSize;
+    lumiTextOffset       = oldLumiTextOffset;
+    relPosX              = oldRelPosX;
+    extraOverCmsTextSize = oldExtraOverCmsTextSize;
+    cmsTextFont          = oldCmsTextFont;
+    extraTextFont        = oldExtraTextFont;
+
+    // Restore the original CMS_lumi settings
+    cmsText = oldCmsText;
+    lumi_sqrtS = oldLumiText;
+
+    writeExtraText = oldWriteExtraText;
+
+    cmsTextSize = oldCmsTextSize;
+    lumiTextSize = oldLumiTextSize;
+    lumiTextOffset = oldLumiTextOffset;
+    relPosX = oldRelPosX;
+
+    // -------------------------------------------------
+    // Original red experimental configuration label
+    // -------------------------------------------------
+
+    DrawHeaderLabel(objectName);
+
+    // Update canvas
+    c->RedrawAxis();
+    c->Modified();
+    c->Update();
+
+    // Create output directory if necessary
+    if (!plotdirectory.empty())
+        std::filesystem::create_directories(plotdirectory);
+
+    const std::string outputName =
+        (std::filesystem::path(plotdirectory) /
+         c->GetName()).string();
+
+    // PNG output
+    c->SaveAs((outputName + ".png").c_str());
+
+    // Optional vector PDF output
+    if (savePDF)
+        c->SaveAs((outputName + ".pdf").c_str());
+}
+
+
+
+
+// =====================================================
+// Common fit summary
+// =====================================================
+
+void DrawCMSFitSummary(
+    TF1* fit,
+    const char* fitLabel,
+    double entries)
+{
+    if (!fit || !gPad) return;
+
+    const double right = gPad->GetRightMargin();
+    const double top   = gPad->GetTopMargin();
+
+    const double x2 = 1. - right - 0.02;
+    const double x1 = std::max(gPad->GetLeftMargin() + 0.02, x2 - 0.34);
+
+    const double y2 = std::min(1. - top - 0.025, 0.81);
+/*
+    const int nRows =
+        1 + fit->GetNpar()
+        + (fit->GetNDF() > 0 ? 2 : 0)
+        + (entries >= 0. ? 1 : 0);
+*/
+
+    const int nRows =
+    1 + fit->GetNpar()
+    + (fit->GetNDF() > 0 ? 1 : 0)
+    + (entries >= 0. ? 1 : 0);
+
+
+    const double rowHeight = std::min(0.035,
+        (y2 - gPad->GetBottomMargin() - 0.02)/nRows);
+    const double y1 = y2 - rowHeight*nRows;
+
+    TLegend leg(x1, y1, x2, y2);
+
+    leg.SetBorderSize(0);
+    leg.SetFillStyle(0);
+    leg.SetTextFont(42);
+    leg.SetTextSize(0.030);
+
+    leg.AddEntry(fit, fitLabel, "l");
+
+    // Fit parameters: retain the familiar Gaussian mean and width labels.
+    const bool isGaussian = std::string(fitLabel) == "Gaussian fit";
+    for (int ip = 0; ip < fit->GetNpar(); ++ip)
+    {
+        const char* parName = fit->GetParName(ip);
+        if (isGaussian && ip == 1) parName = "#mu";
+        if (isGaussian && ip == 2) parName = "#sigma";
+        leg.AddEntry(
+            static_cast<TObject*>(nullptr),
+            Form(
+                "%s = %.4g #pm %.2g",
+                parName,
+                fit->GetParameter(ip),
+                fit->GetParError(ip)
+            ),
+            ""
+        );
+    }
+
+    // Fit quality
+    if (fit->GetNDF() > 0)
+    {
+        leg.AddEntry(
+            static_cast<TObject*>(nullptr),
+            Form(
+                "#chi^{2}/ndf = %.2f/%d",
+                fit->GetChisquare(),
+                fit->GetNDF()
+            ),
+            ""
+        );
+
+    }
+
+    // Number of entries
+    if (entries >= 0.)
+    {
+        leg.AddEntry(
+            static_cast<TObject*>(nullptr),
+            Form("Entries = %.0f", entries),
+            ""
+        );
+    }
+
+    leg.DrawClone();
+}
+
+
+
+
+
+
 
 TH1F* AutoRebinAndRange(TH1F* h, double nSigma)
 {
@@ -65,16 +373,17 @@ void SaveHistoToCanvas(TFile* outFile, TH1F* histo, const std::string& plotdirec
   }
   outFile->cd();
   AutoRangeRMS(histo);
-  TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 600, 500);
+  ScopedCMSStats styleGuard;
+  TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 800, 700);
+  ApplyCMSPlotStyle(c, false);
   double ymax = histo->GetMaximum();
   histo->SetMaximum(1.20 * ymax);
-  histo->Draw();
-  DrawHeaderLabel(histo->GetName());  
+  histo->SetStats(false);
+  histo->SetLineColor(kBlack);
+  histo->SetLineWidth(2);
+  histo->Draw("HIST");
   histo->Write();
-  CMS_lumi(c,0,11);  
-  c->Modified();
-  c->Update();
-  c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
+  SaveCMSPlot(c, plotdirectory, histo->GetName());
   delete c;
 }
 void SaveHisto2ToCanvas(TFile* outFile, TH2* histo, const std::string& plotdirectory) {
@@ -83,11 +392,16 @@ void SaveHisto2ToCanvas(TFile* outFile, TH2* histo, const std::string& plotdirec
     return;
   }
   outFile->cd();
-  TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 600, 500);
+  ScopedCMSStats styleGuard;
+  TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 1000, 700);
+  ApplyCMSPlotStyle(c, true);
+  histo->SetStats(false);
+  histo->GetZaxis()->SetTitleSize(0.045);
+  histo->GetZaxis()->SetLabelSize(0.035);
+  histo->GetZaxis()->SetTitleOffset(1.25);
   histo->Draw("COLZ");
-  DrawHeaderLabel(histo->GetName());  
   histo->Write();
-  c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
+  SaveCMSPlot(c, plotdirectory, histo->GetName());
   delete c;
 }
 void SaveProfileToCanvas(TFile* outFile, TProfile* prof, const std::string& plotdirectory) {
@@ -127,10 +441,16 @@ void SaveProfileToCanvas(TFile* outFile, TProfile* prof, const std::string& plot
     std::cerr << "[SKIP] Bad fit range for " << prof->GetName() << std::endl;
     return;
   }
-  TCanvas* c = new TCanvas(Form("c_%s", prof->GetName()), prof->GetName(), 600, 500);
-  prof->Draw();
-  DrawHeaderLabel(prof->GetName());
-  c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
+  ScopedCMSStats styleGuard;
+  TCanvas* c = new TCanvas(Form("c_%s", prof->GetName()), prof->GetName(), 800, 700);
+  ApplyCMSPlotStyle(c, false);
+  prof->SetStats(false);
+  prof->SetMarkerStyle(20);
+  prof->SetMarkerSize(0.9);
+  prof->SetMarkerColor(kBlack);
+  prof->SetLineColor(kBlack);
+  prof->Draw("PE");
+  SaveCMSPlot(c, plotdirectory, prof->GetName());
   outFile->cd();
   prof->Write();
   delete c;
@@ -175,38 +495,25 @@ TF1* FitAndSaveHisto(TFile* outFile, TH1F* histo, const std::string& plotdirecto
     funcExpr = "landau";
     break;
   }
-  TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 600, 500);
+  ScopedCMSStats styleGuard;
+  TCanvas* c = new TCanvas(Form("c_%s", histo->GetName()), histo->GetName(), 800, 700);
+  ApplyCMSPlotStyle(c, false);
+  histo->SetStats(false);
+  histo->SetLineColor(kBlack);
+  histo->SetLineWidth(2);
   TF1* f = new TF1(Form("f_%s_%s", histo->GetName(), funcName), funcExpr, xmin, xmax);
   f->SetParameters(histo->GetMaximum(), peakX, 20);
+  f->SetLineColor(kRed+1);
+  f->SetLineWidth(2);
   histo->Fit(f, "QRS");
   double ymax = histo->GetMaximum();
   histo->SetMaximum(1.2 * ymax);
   histo->Draw();
 
-  if (fitType == kGaussian)
-  {
-    TLegend* leg = new TLegend(0.48,0.63,0.78,0.87);
-    leg->SetBorderSize(0);
-    leg->SetFillStyle(0);
-    leg->SetTextFont(42);
-    leg->SetTextSize(0.030);
-    leg->AddEntry(f,"Gaussian fit","");
-
-    leg->AddEntry((TObject*)0,Form("#mu = %.4f #pm %.4f",f->GetParameter(1),f->GetParError(1)),"");
-    leg->AddEntry((TObject*)0,Form("#sigma = %.4f #pm %.4f",f->GetParameter(2),f->GetParError(2)),"");
-    leg->AddEntry((TObject*)0,Form("Entries = %.0f",histo->GetEntries()),"");
-    //leg->AddEntry((TObject*)0,Form("Mean = %.4f #pm %.3f",histo->GetMean(),histo->GetMeanError()),"");
-    //leg->AddEntry((TObject*)0,Form("Std Dev = %.4f #pm %.3f",histo->GetStdDev(),histo->GetStdDevError()),"");
-    //leg->AddEntry((TObject*)0,Form("#chi^{2}/NDF = %.1f / %d = %.2f",f->GetChisquare(),f->GetNDF(),f->GetNDF()>0 ? f->GetChisquare()/f->GetNDF() : 0.),"");
-    leg->Draw();
-}  
-
-  DrawHeaderLabel(histo->GetName());
-    CMS_lumi(c,0,11);
-    c->Modified();
-    c->Update();
-
-  c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
+  // The fitted function is already drawn with the histogram by ROOT.
+  DrawCMSFitSummary(f, fitType == kGaussian ? "Gaussian fit" : "Landau fit",
+                    histo->GetEntries());
+  SaveCMSPlot(c, plotdirectory, histo->GetName());
   if (saveFlag == 1) {
     outFile->cd();
     histo->Write();
@@ -253,12 +560,21 @@ TF1* FitAndSaveProfile(TFile* outFile, TProfile* prof, const std::string& plotdi
     std::cerr << "[SKIP] Bad fit range for " << prof->GetName() << std::endl;
     return nullptr;
   }
-  TCanvas* c = new TCanvas(Form("c_%s", prof->GetName()), prof->GetName(), 600, 500);
+  ScopedCMSStats styleGuard;
+  TCanvas* c = new TCanvas(Form("c_%s", prof->GetName()), prof->GetName(), 800, 700);
+  ApplyCMSPlotStyle(c, false);
+  prof->SetStats(false);
+  prof->SetMarkerStyle(20);
+  prof->SetMarkerSize(0.9);
+  prof->SetMarkerColor(kBlack);
+  prof->SetLineColor(kBlack);
   TF1* f = new TF1(Form("f_%s", prof->GetName()), "pol1", xmin, xmax);
+  f->SetLineColor(kRed+1);
+  f->SetLineWidth(2);
   prof->Fit(f, "QRS");
-  prof->Draw();
-  DrawHeaderLabel(prof->GetName());
-  c->SaveAs(Form("%s/%s.png", plotdirectory.c_str(), c->GetName()));
+  prof->Draw("PE");
+  DrawCMSFitSummary(f, "Linear fit", prof->GetEntries());
+  SaveCMSPlot(c, plotdirectory, prof->GetName());
   if (saveFlag == 1) {
     outFile->cd();
     prof->Write();
@@ -318,7 +634,8 @@ void SortPlotsByQuantity(const std::string& plotDir)
         std::string fileName = entry->d_name;
         if (fileName == "." || fileName == "..")
             continue;
-        if (fileName.find(".png") == std::string::npos)
+        const auto extension = std::filesystem::path(fileName).extension();
+        if (extension != ".png" && extension != ".pdf")
             continue;
         std::string quantity = GetQuantityFromFilename(fileName);
         std::string targetDir = plotDir + "/" + quantity;
@@ -362,7 +679,7 @@ void DrawHeaderLabel(const std::string& objName)
   latex.SetTextAlign(22);     
   latex.SetTextSize(0.040);
   latex.SetTextColor(kRed+1);
-  latex.DrawLatex(0.50,0.88,Form("Bar %s | V_{OV} = %s V | th = %s DAC",bar.c_str(),vov.c_str(),th.c_str()));
+  latex.DrawLatex(0.50,0.86,Form("Bar %s | V_{OV} = %s V | th = %s DAC",bar.c_str(),vov.c_str(),th.c_str()));
 }
 
 
@@ -518,10 +835,9 @@ void SaveProfileOverlayToCanvas(
         return;
     }
 
-    TCanvas* c = new TCanvas(Form("c_overlay_%s",histo2->GetName()),histo2->GetName(),1100,700);
-
-    c->SetGridx();
-    c->SetGridy();
+    ScopedCMSStats styleGuard;
+    TCanvas* c = new TCanvas(Form("c_overlay_%s",histo2->GetName()),histo2->GetName(),1000,700);
+    ApplyCMSPlotStyle(c, true);
 
     double meanY = histo2->GetMean(2);
     double rmsY  = histo2->GetRMS(2);
@@ -549,79 +865,46 @@ void SaveProfileOverlayToCanvas(
     histo2->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
     histo2->GetYaxis()->SetTitle(prof->GetYaxis()->GetTitle());
 
-    histo2->GetXaxis()->SetTitleSize(0.060);
-    histo2->GetYaxis()->SetTitleSize(0.060);
-    histo2->GetXaxis()->SetLabelSize(0.050);
-    histo2->GetYaxis()->SetLabelSize(0.050);
-    histo2->GetYaxis()->SetTitleOffset(1.15);
-
-    // Save current ROOT style options
-    const int oldOptFit  = gStyle->GetOptFit();
-    const int oldOptStat = gStyle->GetOptStat();
-
-    // Show fit parameters, errors, chi2/ndf and probability
-    gStyle->SetOptFit(1111);
-    gStyle->SetOptStat(0);
-
+    histo2->GetXaxis()->SetTitleSize(0.050);
+    histo2->GetYaxis()->SetTitleSize(0.050);
+    histo2->GetXaxis()->SetLabelSize(0.040);
+    histo2->GetYaxis()->SetLabelSize(0.040);
+    histo2->GetYaxis()->SetTitleOffset(1.40);
+    histo2->GetZaxis()->SetTitleSize(0.045);
+    histo2->GetZaxis()->SetLabelSize(0.035);
+    histo2->GetZaxis()->SetTitleOffset(1.25);
+    histo2->SetStats(false);
     histo2->Draw("COLZ");
 
     prof->SetMarkerStyle(20);
     prof->SetMarkerSize(0.9);
     prof->SetMarkerColor(kBlack);
     prof->SetLineColor(kBlack);
-    prof->SetStats(kTRUE);
+    prof->SetStats(false);
 
-    // ROOT generates the fit box only if the TF1 is associated with the profile
+    // Preserve the existing fit association in the ROOT output.
     bool fitAlreadyAttached = false;
-
     if(fit)
     {
         fitAlreadyAttached = (prof->GetListOfFunctions()->FindObject(fit) != nullptr);
-
-        if(!fitAlreadyAttached)
-            prof->GetListOfFunctions()->Add(fit);
-
         fit->SetLineColor(kRed+1);
-        fit->SetLineWidth(3);
+        fit->SetLineWidth(2);
     }
 
-    prof->Draw("same");
-
-    if(fit)
-        fit->Draw("same");
-
-    DrawHeaderLabel(histo2->GetName());
-
-    CMS_lumi(c,0,11);
-
-    // Force creation of the ROOT statistics/fit box
-    c->Modified();
-    c->Update();
-
+    prof->Draw("PE SAME");
     if(fit)
     {
-        TPaveStats* stats = dynamic_cast<TPaveStats*>(prof->GetListOfFunctions()->FindObject("stats"));
-
-        if(stats)
-        {
-            stats->SetX1NDC(0.60);
-            stats->SetX2NDC(0.88);
-            stats->SetY1NDC(0.62);
-            stats->SetY2NDC(0.88);
-
-            stats->SetTextFont(42);
-            stats->SetTextSize(0.030);
-            stats->SetBorderSize(1);
-            stats->SetFillColor(0);
-
-            stats->Draw();
-        }
+        // Draw explicitly only when ROOT will not draw the attached function.
+        if(!fitAlreadyAttached || fit->TestBit(TF1::kNotDraw))
+            fit->Draw("SAME");
+        DrawCMSFitSummary(fit, "Fit");
     }
 
-    c->Modified();
-    c->Update();
+    SaveCMSPlot(c, plotdirectory, histo2->GetName());
 
-    c->SaveAs(Form("%s/%s.png",plotdirectory.c_str(),c->GetName()));
+    // Attach temporarily for serialization, not for drawing a second time.
+    if(fit && !fitAlreadyAttached)
+        prof->GetListOfFunctions()->Add(fit);
 
     if(saveFlag)
     {
@@ -637,10 +920,6 @@ void SaveProfileOverlayToCanvas(
     // Remove the temporary association to avoid modifying the profile permanently
     if(fit && !fitAlreadyAttached)
         prof->GetListOfFunctions()->Remove(fit);
-
-    // Restore previous ROOT style
-    gStyle->SetOptFit(oldOptFit);
-    gStyle->SetOptStat(oldOptStat);
 
     delete c;
 }
@@ -810,8 +1089,7 @@ TF1* FitAndSaveAmplitudeWalkProfile(
   double fitXMin = *std::min_element(vxClean.begin(),vxClean.end());
   double fitXMax = *std::max_element(vxClean.begin(),vxClean.end());
   //double fitXMax = 500; per test per amplitude walk vs position
-  gStyle->SetOptFit(0);
-  gStyle->SetOptStat(0);
+  ScopedCMSStats styleGuard;
   
   TF1* fFinal = new TF1(Form("f_%s",prof->GetName()),Form("pol%d",polOrder),fitXMin,fitXMax);
   grClean->Fit(fFinal,"QRS");
@@ -826,12 +1104,12 @@ TF1* FitAndSaveAmplitudeWalkProfile(
   prof->SetLineColor(kBlack);
 
   grClean->SetMarkerStyle(20);
-  grClean->SetMarkerSize(1.2);
-  grClean->SetMarkerColor(kRed);
-  grClean->SetLineColor(kRed);
+  grClean->SetMarkerSize(1.0);
+  grClean->SetMarkerColor(kBlue+1);
+  grClean->SetLineColor(kBlue+1);
 
-  fFinal->SetLineColor(kBlue+1);
-  fFinal->SetLineWidth(3);
+  fFinal->SetLineColor(kRed+1);
+  fFinal->SetLineWidth(2);
 
   // =====================================================
   // Determine Y range from FULL profile
@@ -854,10 +1132,9 @@ TF1* FitAndSaveAmplitudeWalkProfile(
   // =====================================================
   // Draw
   // =====================================================
-  TCanvas* c = new TCanvas(Form("c_%s",prof->GetName()),prof->GetName(),1000,700);
-
-  c->SetTickx(1);      
-  c->SetTicky(1);
+  TCanvas* c = new TCanvas(Form("c_%s",prof->GetName()),prof->GetName(),800,700);
+  ApplyCMSPlotStyle(c, false);
+  prof->SetStats(false);
 
   TH1F* frame =c->DrawFrame(xminProfile,ymin-margin,xmaxProfile,ymax+margin);
   frame->GetXaxis()->SetTitle(prof->GetXaxis()->GetTitle());
@@ -867,7 +1144,6 @@ TF1* FitAndSaveAmplitudeWalkProfile(
   //if (grReject->GetN() > 0) grReject->Draw("P SAME");
   grClean->Draw("P SAME"); 
   fFinal->Draw("SAME");
-  DrawHeaderLabel(prof->GetName());
 
 
   // =====================================================
@@ -882,12 +1158,12 @@ TF1* FitAndSaveAmplitudeWalkProfile(
   // Legend
   // =====================================================
 
-  TLegend* leg = new TLegend(0.45,0.60,0.82,0.84);
+  TLegend* leg = new TLegend(0.56,0.55,0.93,0.81);
  
   leg->SetBorderSize(0);
   leg->SetFillStyle(0);
   leg->SetTextFont(42);
-  leg->SetTextSize(0.028);
+  leg->SetTextSize(0.030);
 
   // Data entries
   leg->AddEntry(prof,"TProfile (all bins)","p");
@@ -899,12 +1175,10 @@ TF1* FitAndSaveAmplitudeWalkProfile(
  
   if(polOrder == 1 && fFinal->GetNpar() >= 2)
   {
-    const double p0 = fFinal->GetParameter(0);
-    const double p1 = fFinal->GetParameter(1);
     
     //leg->AddEntry(fFinal,Form("Fit: pol1  (p_{1} = %.4g #pm %.2g, p_{0} = %.4g #pm %.2g)",fFinal->GetParameter(1),fFinal->GetParError(1),fFinal->GetParameter(0),fFinal->GetParError(0)),"");
 
-    leg->AddEntry(fFinal, "Fit: pol1", "");
+    leg->AddEntry(fFinal, "Fit: pol1", "l");
     leg->AddEntry((TObject*)0,Form("p_{1} = %.4g #pm %.2g",fFinal->GetParameter(1),fFinal->GetParError(1)),"");
     leg->AddEntry((TObject*)0,Form("p_{0} = %.4g #pm %.2g",fFinal->GetParameter(0),fFinal->GetParError(0)),"");
 
@@ -927,10 +1201,7 @@ else
 leg->AddEntry(static_cast<TObject*>(nullptr),Form("#chi^{2}/ndf = %.2f/%d = %.2f",chi2,ndf, chi2ndf),"");
 leg->Draw();
 
-  CMS_lumi(c,0,11);
-  c->Modified();
-  c->Update();
-  c->SaveAs(Form("%s/%s.png",plotdirectory.c_str(),c->GetName()));
+  SaveCMSPlot(c, plotdirectory, prof->GetName());
 
 
   // =====================================================
@@ -3446,4 +3717,5 @@ TF1* FitAndSaveAmplitudeWalkProfile_White4ParSeeded(
 
   return fFinal;
 }
+
 

@@ -1,0 +1,11 @@
+workDir: /eos/home-c/cgiraldi/MTD/TB_CERN_Sep25/Lab5015Analysis/plots/PKU_AA_83/Ene_intercalib/AN_cross_checks/nominal_workflow_study_20261207_161810
+closureCsv: /eos/home-c/cgiraldi/MTD/TB_CERN_Sep25/Lab5015Analysis/plots/PKU_AA_83/Ene_intercalib/AN_cross_checks/nominal_workflow_study_20261207_161810/closure/closure_fits.csv
+Vov: 3
+Threshold: 12
+All thresholds: 0
+Label: PKU AA (FE4587)
+Discriminator: 2
+Method difference = histogram - event; relative reference = event.
+Normalization difference = side-separated - global; relative reference = global.
+RMS = population standard deviation.
+MPV error bars = nominal fit parameter errors only.
